@@ -1,14 +1,14 @@
 ## Tasks
 
-- [ ] 1 - Project the inspection timeline from the shared snapshot
-  - [ ] 1.1 - Define serializable inspection view models
-  - [ ] 1.2 - Resolve session links within the configured source
-  - [ ] 1.3 - Assign stable timeline identities and source references
-  - [ ] 1.4 - Project turns and ordered substeps from retained parses
-  - [ ] 1.5 - Project standalone system events and unrecognized records inline
-  - [ ] 1.6 - Project subagent relationships and known invocation links
-  - [ ] 1.7 - Attach read and parse diagnostics to affected activity
-  - [ ] 1.8 - Check representative timeline projections and run the type check
+- [x] 1 - Project the inspection timeline from the shared snapshot
+  - [x] 1.1 - Define serializable inspection view models
+  - [x] 1.2 - Resolve session links within the configured source
+  - [x] 1.3 - Assign stable timeline identities and source references
+  - [x] 1.4 - Project turns and ordered substeps from retained parses
+  - [x] 1.5 - Project standalone system events and unrecognized records inline
+  - [x] 1.6 - Project subagent relationships and known invocation links
+  - [x] 1.7 - Attach read and parse diagnostics to affected activity
+  - [x] 1.8 - Check representative timeline projections and run the type check
 
 - [ ] 2 - Serve inspection and on-demand source records
   - [ ] 2.1 - Serve the initial inspection snapshot

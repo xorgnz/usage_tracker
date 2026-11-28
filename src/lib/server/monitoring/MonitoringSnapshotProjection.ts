@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import { SessionDiscoveryStatus, type SessionFileViewModel } from '../../sessions/SessionDiscoveryViewModel';
 import type { SessionListViewModel, SessionProjectViewModel } from '../../sessions/SessionListViewModel';
@@ -11,6 +10,7 @@ import type { Conversation } from '../conversations/Conversation';
 import type { CalculationEvaluation } from '../usage/UsageCalculation';
 import { UsageLevel, UsageScope } from '../usage/UsageContribution';
 import type { UsageCostGroup } from '../usage/UsageEstimation';
+import { monitoringBrowserKey } from './MonitoringBrowserKey';
 import { MonitoringCalculationProjection } from './MonitoringCalculationProjection';
 import type { MonitoringProjection } from './MonitoringProjection';
 import {
@@ -33,7 +33,7 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
     constructor(snapshot: MonitoringSnapshot)
     {
         this.snapshot = snapshot;
-        const keys = new Map(snapshot.sessions.map(session => [session.identity.key, this.key(session.identity.key)]));
+        const keys = new Map(snapshot.sessions.map(session => [session.identity.key, monitoringBrowserKey(session.identity.key)]));
         this.keys = keys;
         this.fileKeys = new Map(snapshot.sessions.map(session => [session.file.path, keys.get(session.identity.key)!]));
         this.sessions = new Map(snapshot.sessions.map(session => [session.identity.key, session]));
@@ -91,7 +91,7 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
             };
         });
         return {
-            sourceKey: this.key(snapshot.sourceDirectory), generation: snapshot.generation, status: snapshot.status,
+            sourceKey: monitoringBrowserKey(snapshot.sourceDirectory), generation: snapshot.generation, status: snapshot.status,
             freshness: this.freshness(snapshot.freshness), sessions, details, calculations
         };
     }
@@ -247,11 +247,6 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
     private browserKey(key: string | null): string | null
     {
         return key === null ? null : this.keys.get(key) ?? null;
-    }
-
-    private key(identity: string): string
-    {
-        return createHash('sha256').update(identity).digest('base64url');
     }
 }
 

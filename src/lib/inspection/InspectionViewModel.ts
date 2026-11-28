@@ -1,0 +1,73 @@
+import type { SessionDiscoveryStatus } from '../sessions/SessionDiscoveryViewModel';
+
+export interface InspectionSourceReference
+{
+    readonly sessionKey: string;
+    readonly lineNumber: number;
+    readonly blockIndex: number | null;
+}
+
+export interface InspectionDiagnosticViewModel
+{
+    readonly code: string;
+    readonly message: string;
+    readonly locations: readonly InspectionSourceReference[];
+}
+
+export interface InspectionActivityViewModel
+{
+    readonly id: string;
+    readonly source: InspectionSourceReference;
+    readonly messageId: string | null;
+    readonly role: 'user' | 'assistant' | null;
+    readonly userOrigin: 'initiating' | 'tool-result' | 'synthetic' | 'unknown' | null;
+    readonly model: string | null;
+    readonly kind: 'text' | 'thinking' | 'tool-call' | 'tool-result' | 'system-event' | 'unknown';
+    readonly status: InspectionActivityStatus;
+    readonly timestamp: string | null;
+    readonly chronologyUncertain: boolean;
+    readonly label: string | null;
+    readonly text: readonly string[];
+    readonly subagentKeys: readonly string[];
+    readonly diagnostics: readonly InspectionDiagnosticViewModel[];
+}
+
+export type InspectionActivityStatus = 'complete' | 'incomplete' | 'interrupted' | 'unknown';
+
+export interface InspectionTurnViewModel
+{
+    readonly id: string;
+    readonly initiatingMessage: InspectionSourceReference;
+    readonly status: InspectionActivityStatus;
+    readonly activities: readonly InspectionActivityViewModel[];
+    readonly diagnostics: readonly InspectionDiagnosticViewModel[];
+}
+
+export interface InspectionConversationViewModel
+{
+    readonly sessionKey: string;
+    readonly sessionId: string;
+    readonly agentId: string | null;
+    readonly parentKey: string | null;
+    readonly invocationActivityId: string | null;
+    readonly orphan: boolean;
+    readonly available: boolean;
+    readonly stale: boolean;
+    readonly deferredTrailingRecord: boolean;
+    readonly sourceUpdatedAt: string | null;
+    readonly leadingActivities: readonly InspectionActivityViewModel[];
+    readonly turns: readonly InspectionTurnViewModel[];
+    readonly diagnostics: readonly InspectionDiagnosticViewModel[];
+}
+
+export interface InspectionViewModel
+{
+    readonly selectedSessionKey: string;
+    readonly rootSessionKey: string;
+    readonly generation: number;
+    readonly status: SessionDiscoveryStatus;
+    readonly stale: boolean;
+    readonly lastSuccessfulAt: string | null;
+    readonly diagnostics: readonly InspectionDiagnosticViewModel[];
+    readonly conversations: readonly InspectionConversationViewModel[];
+}
