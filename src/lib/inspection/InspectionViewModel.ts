@@ -1,17 +1,22 @@
 import type { SessionDiscoveryStatus } from '../sessions/SessionDiscoveryViewModel';
 
-export interface InspectionSourceReference
+export interface InspectionSourceLocation
 {
     readonly sessionKey: string;
     readonly lineNumber: number;
     readonly blockIndex: number | null;
 }
 
+export interface InspectionSourceReference extends InspectionSourceLocation
+{
+    readonly revision: string | null;
+}
+
 export interface InspectionDiagnosticViewModel
 {
     readonly code: string;
     readonly message: string;
-    readonly locations: readonly InspectionSourceReference[];
+    readonly locations: readonly InspectionSourceLocation[];
 }
 
 export interface InspectionActivityViewModel

@@ -109,8 +109,9 @@ export class IncrementalSessionJsonlReader implements IncrementalSessionReader
                 try
                 {
                     const bytes = fragments.length === 1 ? fragments[0] : Buffer.concat(fragments);
-                    const value: unknown = JSON.parse(decoder.decode(bytes));
-                    records.push({ lineNumber, value });
+                    const sourceJson = decoder.decode(bytes);
+                    const value: unknown = JSON.parse(sourceJson);
+                    records.push({ lineNumber, value, sourceJson });
                 }
                 catch
                 {

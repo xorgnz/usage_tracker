@@ -10,13 +10,13 @@
   - [x] 1.7 - Attach read and parse diagnostics to affected activity
   - [x] 1.8 - Check representative timeline projections and run the type check
 
-- [ ] 2 - Serve inspection and on-demand source records
-  - [ ] 2.1 - Serve the initial inspection snapshot
-  - [ ] 2.2 - Serve refreshed inspection snapshots
-  - [ ] 2.3 - Handle invalid, missing, and unavailable selections
-  - [ ] 2.4 - Bind source references to displayed file revisions
-  - [ ] 2.5 - Resolve requested JSON within the selected conversation family
-  - [ ] 2.6 - Check inspection handlers and monitoring payload boundaries with disposable data
+- [x] 2 - Serve inspection and on-demand source records
+  - [x] 2.1 - Serve the initial inspection snapshot
+  - [x] 2.2 - Serve refreshed inspection snapshots
+  - [x] 2.3 - Handle invalid, missing, and unavailable selections
+  - [x] 2.4 - Bind source references to displayed file revisions
+  - [x] 2.5 - Resolve requested JSON within the selected conversation family
+  - [x] 2.6 - Check inspection handlers and monitoring payload boundaries with disposable data
 
 - [ ] 3 - Build the conversation inspection interface
   - [ ] 3.1 - Open inspection links from monitoring in a new tab

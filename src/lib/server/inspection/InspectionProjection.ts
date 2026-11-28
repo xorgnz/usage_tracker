@@ -1,11 +1,12 @@
 import type {
-    InspectionActivityViewModel, InspectionConversationViewModel, InspectionDiagnosticViewModel, InspectionSourceReference, InspectionViewModel
+    InspectionActivityViewModel, InspectionConversationViewModel, InspectionDiagnosticViewModel, InspectionSourceLocation, InspectionSourceReference, InspectionViewModel
 } from '../../inspection/InspectionViewModel';
 import type { ConversationFileResult } from '../conversations/ConversationLoadResult';
 import type { ConversationMessage } from '../conversations/ConversationMessage';
 import type { ConversationSource } from '../conversations/ConversationSource';
 import { ConversationSubstepKind, type ConversationSubstep } from '../conversations/ConversationSubstep';
 import { monitoringBrowserKey } from '../monitoring/MonitoringBrowserKey';
+import { InspectionSourceResolver } from './InspectionSourceResolver';
 import { MonitoringIssueKind, type MonitoringSessionState, type MonitoringSnapshot } from '../monitoring/MonitoringSnapshot';
 
 /** Builds one family's browser view from a single published monitoring snapshot. */
@@ -99,6 +100,7 @@ export class InspectionProjection
     {
         const key = monitoringBrowserKey(member.identity.key);
         const conversation = member.conversation?.parsed?.conversation;
+        const revision = InspectionSourceResolver.revision(member);
         for (const warning of member.conversation?.warnings ?? [])
         {
             diagnostics.push({
@@ -122,7 +124,7 @@ export class InspectionProjection
         const messages = new Map(conversation?.messages.map(message => [message.source.lineNumber, message]));
         const activity = (step: ConversationSubstep): InspectionActivityViewModel =>
         {
-            const source = this.source(key, step.source);
+            const source = { ...this.source(key, step.source), revision };
             const id = this.activityId(source);
             const recordId = this.activityId({ ...source, blockIndex: null });
             const message = step.messageSource === null ? undefined : messages.get(step.messageSource.lineNumber);
@@ -139,7 +141,7 @@ export class InspectionProjection
             leadingActivities: conversation?.unattachedActivity.map(activity) ?? [],
             turns: conversation?.turns.map(turn =>
             {
-                const initiatingMessage = this.source(key, turn.initiatingMessage);
+                const initiatingMessage = { ...this.source(key, turn.initiatingMessage), revision };
                 const id = this.activityId(initiatingMessage);
                 return {
                     id: `turn.${id}`, initiatingMessage, status: turn.status,
@@ -199,12 +201,12 @@ export class InspectionProjection
         };
     }
 
-    private source(sessionKey: string, source: ConversationSource): InspectionSourceReference
+    private source(sessionKey: string, source: ConversationSource): InspectionSourceLocation
     {
         return { sessionKey, lineNumber: source.lineNumber, blockIndex: source.blockIndex };
     }
 
-    private activityId(source: InspectionSourceReference): string
+    private activityId(source: InspectionSourceLocation): string
     {
         return `${source.sessionKey}.${source.lineNumber}.${source.blockIndex ?? 'record'}`;
     }
