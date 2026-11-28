@@ -79,6 +79,7 @@
             {/if}
         </div>
 
+        <a href={`/inspection/${session.key}`} target="_blank" rel="noopener">Inspect conversation</a>
         <button type="button" aria-expanded={expanded} onclick={onToggleActivity}>{expanded ? 'Hide activity' : 'Show activity'}</button>
         {#if expanded}
             <div class="activity" aria-busy={loading && !detail}>

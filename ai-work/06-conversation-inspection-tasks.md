@@ -18,14 +18,14 @@
   - [x] 2.5 - Resolve requested JSON within the selected conversation family
   - [x] 2.6 - Check inspection handlers and monitoring payload boundaries with disposable data
 
-- [ ] 3 - Build the conversation inspection interface
-  - [ ] 3.1 - Open inspection links from monitoring in a new tab
-  - [ ] 3.2 - Navigate linked subagents and invoking substeps in the inspection tab
-  - [ ] 3.3 - Render turns, messages, and ordered activity with long content collapsed
-  - [ ] 3.4 - Render standalone events and localized diagnostics inline
-  - [ ] 3.5 - Fetch and display source JSON on demand
-  - [ ] 3.6 - Show a refresh path for unavailable source references
-  - [ ] 3.7 - Check rendered timeline and source states
+- [x] 3 - Build the conversation inspection interface
+  - [x] 3.1 - Open inspection links from monitoring in a new tab
+  - [x] 3.2 - Navigate linked subagents and invoking substeps in the inspection tab
+  - [x] 3.3 - Render turns, messages, and ordered activity with long content collapsed
+  - [x] 3.4 - Render standalone events and localized diagnostics inline
+  - [x] 3.5 - Fetch and display source JSON on demand
+  - [x] 3.6 - Show a refresh path for unavailable source references
+  - [x] 3.7 - Check rendered timeline and source states
 
 - [ ] 4 - Show attributed usage and share clearer cost explanations
   - [ ] 4.1 - Project session and turn usage and estimated costs
