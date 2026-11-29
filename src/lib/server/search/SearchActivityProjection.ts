@@ -1,3 +1,4 @@
+import { SearchActivityKind, type SearchInspectionReference } from '../../search/SessionSearchViewModel';
 import { inspectionActivityId } from '../../inspection/InspectionActivityId';
 import { ConversationMessageRole, type ConversationMessage } from '../conversations/ConversationMessage';
 import { ConversationSubstepKind, type ConversationSubstep } from '../conversations/ConversationSubstep';
@@ -5,7 +6,7 @@ import { InspectionSourceResolver } from '../inspection/InspectionSourceResolver
 import { monitoringBrowserKey } from '../monitoring/MonitoringBrowserKey';
 import { MonitoringProjectLabels } from '../monitoring/MonitoringProjectLabels';
 import type { MonitoringSnapshot } from '../monitoring/MonitoringSnapshot';
-import { SearchActivityKind, type SearchableActivity, type SearchableSession, type SearchInspectionReference } from './SearchableActivity';
+import type { SearchableActivity, SearchableSession } from './SearchableActivity';
 
 const kinds: Record<ConversationSubstepKind, SearchActivityKind> = {
     [ConversationSubstepKind.Text]: SearchActivityKind.Unknown,

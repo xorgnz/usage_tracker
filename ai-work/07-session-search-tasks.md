@@ -8,13 +8,13 @@
   - [x] 1.5 - Check parent and subagent coverage and unknown metadata with existing fixtures
   - [x] 1.6 - Run the existing type check
 
-- [ ] 2 - Implement search matching and grouped results
-  - [ ] 2.1 - Obtain one refreshed monitoring snapshot per submitted search
-  - [ ] 2.2 - Match case-insensitive substrings and support filters-only searches
-  - [ ] 2.3 - Apply project, date, activity type, and model to the same activity
-  - [ ] 2.4 - Group hits by session and distinguish subagent hits
-  - [ ] 2.5 - Build short snippets and link each hit to its matching activity
-  - [ ] 2.6 - Check grouped results and distinguish partial coverage from zero hits
+- [x] 2 - Implement search matching and grouped results
+  - [x] 2.1 - Obtain one refreshed monitoring snapshot per submitted search
+  - [x] 2.2 - Match case-insensitive substrings and support filters-only searches
+  - [x] 2.3 - Apply project, date, activity type, and model to the same activity
+  - [x] 2.4 - Group hits by session and distinguish subagent hits
+  - [x] 2.5 - Build short snippets and link each hit to its matching activity
+  - [x] 2.6 - Check grouped results and distinguish partial coverage from zero hits
 
 - [ ] 3 - Connect search to the monitoring page
   - [ ] 3.1 - Validate search submissions and invoke search for the configured source

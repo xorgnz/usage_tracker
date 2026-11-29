@@ -1,15 +1,4 @@
-import type { InspectionSourceReference } from '../../inspection/InspectionViewModel';
-
-export enum SearchActivityKind
-{
-    UserMessage = 'user-message',
-    AssistantMessage = 'assistant-message',
-    Thinking = 'thinking',
-    ToolCall = 'tool-call',
-    ToolResult = 'tool-result',
-    SystemEvent = 'system-event',
-    Unknown = 'unknown'
-}
+import type { SearchActivityKind, SearchInspectionReference } from '../../search/SessionSearchViewModel';
 
 export interface SearchableSession
 {
@@ -18,11 +7,6 @@ export interface SearchableSession
     readonly sessionId: string;
     readonly agentId: string | null;
     readonly project: string;
-}
-
-export interface SearchInspectionReference extends InspectionSourceReference
-{
-    readonly activityId: string;
 }
 
 /** Search text stays on the server. Results can select a snippet from the matching activity. */
