@@ -33,14 +33,14 @@
   - [x] 4.5 - Verify parent, subagent, and unavailable hit destinations in the WSL browser
   - [x] 4.6 - Record validation results and coverage limits
 
-- [ ] 5 - Author and run Session Search regression tests
-  - [ ] 5.1 - Test recorded content, substring matching, and filters-only search
-  - [ ] 5.2 - Test same-activity filters, date boundaries, and unknown metadata
-  - [ ] 5.3 - Test source isolation, session grouping, and snippets
-  - [ ] 5.4 - Test request validation, snapshot coherence, and partial coverage
-  - [ ] 5.5 - Test inspection links and the result payload
-  - [ ] 5.6 - Test submission, rendering, and fixed results during monitoring refresh
-  - [ ] 5.7 - Run the new and existing suites and record browser coverage limits
+- [x] 5 - Author and run Session Search regression tests
+  - [x] 5.1 - Test recorded content, substring matching, and filters-only search
+  - [x] 5.2 - Test same-activity filters, date boundaries, and unknown metadata
+  - [x] 5.3 - Test source isolation, session grouping, and snippets
+  - [x] 5.4 - Test request validation, snapshot coherence, and partial coverage
+  - [x] 5.5 - Test inspection links and the result payload
+  - [x] 5.6 - Test submission, rendering, and fixed results during monitoring refresh
+  - [x] 5.7 - Run the new and existing suites and record browser coverage limits
 
 ## Task Details
 
@@ -125,6 +125,12 @@
 
 - Cover invalid input, one coherent snapshot per search, partial coverage, and the result payload and inspection references.
 - Run the new suite and the full existing check and test commands. Record the difference between automated coverage and the manual browser checks in subtasks 4.4–4.5.
+
+**Validation results**
+
+- Native Windows PowerShell with Node.js 24.22.1. `npm run check` passed with zero errors and warnings. `npm test` passed all 89 tests, including five new Session Search tests.
+- Automated checks cover search against disposable JSONL files, date and filter boundaries, source isolation, one snapshot per submission, route validation, coverage status, result payloads, and revision-bound inspection links. Server-rendered markup checks cover the form and result states. Controlled requests check submission ordering, cleanup, and independence from the monitoring controller.
+- Task 4 records live Chrome and WSL coverage for submitting and expanding results, retaining the displayed hits across form edits and automatic monitoring refresh, finding new activity on resubmission, and opening exact or unavailable inspection destinations.
 <!-- task:5:end -->
 
 ## Feature Context
