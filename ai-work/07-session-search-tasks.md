@@ -25,13 +25,13 @@
   - [x] 3.6 - Prevent late responses from replacing newer results
   - [x] 3.7 - Check invalid submissions and rendered loading, empty, and failure states
 
-- [ ] 4 - Validate the search and inspection workflow
-  - [ ] 4.1 - Run the existing type check and regression suite
-  - [ ] 4.2 - Verify activity-level filters, raw-only hits, and unopened and subagent coverage with disposable data
-  - [ ] 4.3 - Verify that resubmission sees new activity while existing results stay fixed
-  - [ ] 4.4 - Verify text and filters-only search and result expansion in the WSL browser
-  - [ ] 4.5 - Verify parent, subagent, and unavailable hit destinations in the WSL browser
-  - [ ] 4.6 - Record validation results and coverage limits
+- [x] 4 - Validate the search and inspection workflow
+  - [x] 4.1 - Run the existing type check and regression suite
+  - [x] 4.2 - Verify activity-level filters, raw-only hits, and unopened and subagent coverage with disposable data
+  - [x] 4.3 - Verify that resubmission sees new activity while existing results stay fixed
+  - [x] 4.4 - Verify text and filters-only search and result expansion in the WSL browser
+  - [x] 4.5 - Verify parent, subagent, and unavailable hit destinations in the WSL browser
+  - [x] 4.6 - Record validation results and coverage limits
 
 - [ ] 5 - Author and run Session Search regression tests
   - [ ] 5.1 - Test recorded content, substring matching, and filters-only search
@@ -102,6 +102,14 @@
 
 - Verify mixed filters apply to one activity, raw-only matches remain searchable, and a later submission sees new data. Record commands, results, and coverage limits.
 - Confirm the results stay fixed until resubmission and links select the exact activity. When a source change makes a hit unavailable, confirm Inspection reports it clearly. Record the browser results.
+
+**Validation results**
+
+- Native Windows PowerShell with Node.js 24.22.1. `npm run check` passed with zero errors and warnings. `npm test` passed all 84 existing regression tests.
+- Chrome on Windows exercised the live Ubuntu WSL 2 app at localhost:5173 with the isolated copy of commit `06721c1` and disposable parent and worker JSONL files. A case-insensitive raw-only hit matched on its recorded UTC date. An incompatible activity type, project, or date returned zero hits. Combining text, activity type, model, and date matched just the parent tool call. A filters-only search returned the parent and worker user messages without snippets.
+- Both session groups expanded in the browser. Result links opened the exact parent tool call and worker message as the fragment targets. After a fixture append, the old parent link reported that the recorded revision was unavailable and offered the current conversation.
+- After the append, an unsent edit and an observed automatic monitoring refresh left the prior two hits and both open groups intact. Resubmitting the same text found a third hit for the new system event.
+- Browser coverage used the disposable fixture and the local WSL development server. The suite run covered the existing regression tests.
 <!-- task:4:end -->
 
 <!-- task:5:start -->
