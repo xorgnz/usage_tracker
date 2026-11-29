@@ -45,14 +45,14 @@
   - [x] 5.6 - Clear the warning after successful refresh
   - [x] 5.7 - Check refresh behavior with controlled timing and existing validation commands
 
-- [ ] 6 - Validate the complete inspection flow
-  - [ ] 6.1 - Run the existing type check
-  - [ ] 6.2 - Run the existing regression suite
-  - [ ] 6.3 - Check load, refresh, source references, and monitoring payloads with disposable data
-  - [ ] 6.4 - Verify new-tab entry and same-tab subagent navigation in the WSL browser
-  - [ ] 6.5 - Verify timeline, source JSON, and explanations in the WSL browser
-  - [ ] 6.6 - Verify visibility, reading position, stale recovery, and expired source handling in the WSL browser
-  - [ ] 6.7 - Record validation results and coverage limits
+- [x] 6 - Validate the complete inspection flow
+  - [x] 6.1 - Run the existing type check
+  - [x] 6.2 - Run the existing regression suite
+  - [x] 6.3 - Check load, refresh, source references, and monitoring payloads with disposable data
+  - [x] 6.4 - Verify new-tab entry and same-tab subagent navigation in the WSL browser
+  - [x] 6.5 - Verify timeline, source JSON, and explanations in the WSL browser
+  - [x] 6.6 - Verify visibility, reading position, stale recovery, and expired source handling in the WSL browser
+  - [x] 6.7 - Record validation results and coverage limits
 
 - [ ] 7 - Author and run inspection regression tests
   - [ ] 7.1 - Test projected chronology, unknown records, diagnostics, and linked families
@@ -151,6 +151,16 @@
 
 - Record command results, environment, and coverage limits.
 - Confirm retained scroll and panels, visible stale warning and recovery, and useful handling of an expired source reference. Record the browser results before checking off this item.
+
+**Validation results**
+
+- Native Windows PowerShell with Node.js 24.22.1. `npm run check` passed with zero errors and warnings.
+- `npm test` ran 80 tests. 79 passed. The incremental reader assertion in `tests/incremental-sessions.test.ts` line 34 expects only the parsed record fields. Task 2 also retains `sourceJson` on incremental records, which causes the deep equality assertion to fail.
+- Disposable JSONL files passed direct handler checks for initial load, refresh, same-family source retrieval, rejection of a different family, exact original JSON, HTTP 409 for an expired revision, stable activity IDs after append, and monitoring payloads without transcripts.
+- Browser navigation passed in Chrome on Windows against the Ubuntu WSL 2 app at localhost:5173, using the isolated f8ba300 checkout and synthetic demo and worker conversations. Inspect conversation opened a separate tab and left Monitoring open. Open subagent worker navigated within the inspection tab and displayed the worker transcript.
+- Chrome displayed the worker timeline, original source JSON on demand, and a known cost subtotal with expandable arithmetic, dated rates, and source evidence.
+- In the isolated Chrome session, tab switching did not change the browser's visibility state. A controlled visibility event stopped refresh requests and triggered an immediate request on return. An injected HTTP 503 showed the stale warning while retaining the transcript. A successful refresh cleared the warning and displayed a new synthetic event. The scroll position and three open panels were unchanged.
+- Appending the synthetic event expired an existing source reference. The unavailable state offered Refresh inspection. After refresh, the current reference returned JSON and the unavailable notice cleared.
 <!-- task:6:end -->
 
 <!-- task:7:start -->
