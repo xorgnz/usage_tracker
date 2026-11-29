@@ -1,6 +1,7 @@
 import type {
     InspectionActivityViewModel, InspectionConversationViewModel, InspectionDiagnosticViewModel, InspectionSourceLocation, InspectionSourceReference, InspectionViewModel
 } from '../../inspection/InspectionViewModel';
+import { SessionDiscoveryStatus } from '../../sessions/SessionDiscoveryViewModel';
 import type { ConversationFileResult } from '../conversations/ConversationLoadResult';
 import type { ConversationMessage } from '../conversations/ConversationMessage';
 import type { ConversationSource } from '../conversations/ConversationSource';
@@ -74,7 +75,7 @@ export class InspectionProjection
 
         return {
             selectedSessionKey, rootSessionKey: monitoringBrowserKey(family.root.key), generation: snapshot.generation, status: snapshot.status,
-            stale: snapshot.freshness.stale || family.freshness.stale,
+            stale: snapshot.status === SessionDiscoveryStatus.Failed || family.freshness.stale,
             usage: new InspectionUsageProjection().project(snapshot, selected),
             lastSuccessfulAt: family.freshness.lastSuccessfulAt?.toISOString() ?? null,
             diagnostics: [...new Set([...snapshot.freshness.issues, ...family.freshness.issues])]

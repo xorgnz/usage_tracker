@@ -36,14 +36,14 @@
   - [x] 4.6 - Use the shared explanation in inspection and monitoring
   - [x] 4.7 - Check rendered known, partial, and shared-total examples
 
-- [ ] 5 - Refresh the inspection tab without disrupting reading
-  - [ ] 5.1 - Schedule refresh while visible and refresh immediately on return
-  - [ ] 5.2 - Coordinate in-flight requests and dispose refresh work on teardown
-  - [ ] 5.3 - Preserve the selected conversation and open panels across refreshes
-  - [ ] 5.4 - Keep reading position stable when new activity arrives
-  - [ ] 5.5 - Retain the last successful view and show a stale warning on failure
-  - [ ] 5.6 - Clear the warning after successful refresh
-  - [ ] 5.7 - Check refresh behavior with controlled timing and existing validation commands
+- [x] 5 - Refresh the inspection tab without disrupting reading
+  - [x] 5.1 - Schedule refresh while visible and refresh immediately on return
+  - [x] 5.2 - Coordinate in-flight requests and dispose refresh work on teardown
+  - [x] 5.3 - Preserve the selected conversation and open panels across refreshes
+  - [x] 5.4 - Keep reading position stable when new activity arrives
+  - [x] 5.5 - Retain the last successful view and show a stale warning on failure
+  - [x] 5.6 - Clear the warning after successful refresh
+  - [x] 5.7 - Check refresh behavior with controlled timing and existing validation commands
 
 - [ ] 6 - Validate the complete inspection flow
   - [ ] 6.1 - Run the existing type check

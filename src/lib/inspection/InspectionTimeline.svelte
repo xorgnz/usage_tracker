@@ -8,9 +8,10 @@
         conversation: InspectionConversationViewModel;
         family: readonly InspectionConversationViewModel[];
         usage: InspectionUsageViewModel | null;
+        onRefresh?: () => void;
     }
 
-    let { conversation, family, usage }: Props = $props();
+    let { conversation, family, usage, onRefresh }: Props = $props();
     const labels: Record<InspectionActivityViewModel['kind'], string> = {
         text: 'Message', thinking: 'Thinking', 'tool-call': 'Tool call', 'tool-result': 'Tool result', 'system-event': 'System event', unknown: 'Unrecognized record'
     };
@@ -59,7 +60,7 @@
     {@const location = `${item.source.lineNumber}.${item.source.blockIndex ?? 'record'}`}
     {@const substep = usage?.substeps[location]}
     {@const sharedResponse = usage?.sharedResponses[location]}
-    <li id={item.id} class="activity">
+    <li id={item.id} class="activity" data-inspection-anchor>
         {#if item.source.blockIndex !== null && firstActivity.get(item.source.lineNumber) === item.id}
             <span id={`${item.source.sessionKey}.${item.source.lineNumber}.record`}></span>
         {/if}
@@ -101,9 +102,7 @@
                 {/each}
             </ul>
         {/if}
-        {#key item.source.revision}
-            <InspectionSource selectedSessionKey={conversation.sessionKey} reference={item.source} />
-        {/key}
+        <InspectionSource selectedSessionKey={conversation.sessionKey} reference={item.source} {onRefresh} />
     </li>
 {/snippet}
 
@@ -129,14 +128,12 @@
     {/if}
     {#each conversation.turns as turn, index (turn.id)}
         <section class="turn" aria-labelledby={turn.id}>
-            <h2 id={turn.id}>Turn {index + 1} <span class="status">{turn.status}</span></h2>
+            <h2 id={turn.id} data-inspection-anchor>Turn {index + 1} <span class="status">{turn.status}</span></h2>
             {#if usage?.turns[turn.initiatingMessage.lineNumber]}
                 <MonitoringUsage label="Turn usage" amount={usage.turns[turn.initiatingMessage.lineNumber] ?? null} {calculations} />
             {/if}
             {#if !turn.activities.some(item => item.source.lineNumber === turn.initiatingMessage.lineNumber)}
-                {#key turn.initiatingMessage.revision}
-                    <InspectionSource selectedSessionKey={conversation.sessionKey} reference={turn.initiatingMessage} />
-                {/key}
+                <InspectionSource selectedSessionKey={conversation.sessionKey} reference={turn.initiatingMessage} {onRefresh} />
             {/if}
             <ol class="activities">
                 {#each turn.activities as item (item.id)}
