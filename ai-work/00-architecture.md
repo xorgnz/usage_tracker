@@ -73,3 +73,19 @@
 - Decision: A server-side search service obtains one refreshed snapshot from the shared monitoring coordinator per submitted search. It matches text and filters against individual activities using interpreted content and retained source records. A thin SvelteKit route returns session-grouped hits, short snippets, and links using Conversation Inspection’s activity references.
 - Context: Search must cover all sessions in the configured source, including unopened sessions and subagents. Users need to reach the exact activity that matched.
 - Consequences: The coordinator retains ownership of file updates and snapshot publication. The browser keeps each submitted result set fixed while monitoring refreshes independently. If a source change makes a hit’s location unavailable, Conversation Inspection reports that instead of opening unrelated activity. Search adds no persistent index.
+
+### Session History ingestion and recovery
+
+- Status: Approved
+- Source: `08-session-history`
+- Decision: On the first refresh after startup, the monitoring coordinator loads retained history for the configured source, then reconciles it with live discovery. On subsequent refreshes, it sends observed complete records and diagnostics to the Session History repository. The repository commits records and ingestion progress together. Monitoring, Search, and Inspection consume the same coordinator snapshot.
+- Context: Feature 5 already owns request-driven refresh and coalesces concurrent updates. Session History adds durable recovery to that flow.
+- Consequences: File access still validates appends and detects rewrites. Parsing and accounting remain independent of storage. A storage failure preserves the last committed history, allows live monitoring to continue, and makes the capture failure visible. Failed discovery alone does not turn live sessions into historical ones.
+
+### Session History source revisions and accounting
+
+- Status: Approved
+- Source: `08-session-history`
+- Decision: Retain previously observed records under their source, session, and revision identity. Verified appends extend the current revision. A detected rewrite or replacement starts a new revision and preserves the older records. Confirmed source removal makes the last retained revision historical. The unified view publishes one entry and one current revision per session.
+- Context: Source files can change or disappear. Previously collected content must remain available without charging multiple revisions of the same conversation.
+- Consequences: Normal search and usage totals use the revision published for each session. Superseded revisions remain accessible through Inspection. Source references resolve only to the revision they name.

@@ -10,6 +10,7 @@
   - `TC3.2` - Svelte scoped CSS
   - `TC3.3` - svelte-check
 - `TC4` - npm with a committed lockfile
+- `TC5` - SQLite via `node:sqlite`
 
 ## Technology Choice Details
 
@@ -76,3 +77,11 @@
 - Choice: Use npm for package management and command scripts, with a committed package-lock.json.
 - Rationale: Match the requested command workflow and record resolved dependencies.
 - Constraints: Dependency installation must be performed by the user. This record does not select development or regular-use execution modes.
+
+### TC5 - SQLite via `node:sqlite`
+
+- Status: Approved
+- Source: `08-session-history`
+- Choice: Use a local, file-backed SQLite database for durable session history.
+- Rationale: Commit related changes transactionally and query retained history using the existing Node runtime.
+- Constraints: Validate on Windows and WSL. Keep synchronous database work bounded during refresh.
