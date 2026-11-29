@@ -1,3 +1,4 @@
+import type { MonitoringCalculationViewModel, MonitoringUsageViewModel } from '../monitoring/MonitoringViewModel';
 import type { SessionDiscoveryStatus } from '../sessions/SessionDiscoveryViewModel';
 
 export interface InspectionSourceLocation
@@ -65,9 +66,28 @@ export interface InspectionConversationViewModel
     readonly diagnostics: readonly InspectionDiagnosticViewModel[];
 }
 
+export interface InspectionResponseUsageViewModel
+{
+    readonly line: number;
+    readonly observationLines: readonly number[];
+    readonly usage: MonitoringUsageViewModel;
+}
+
+export interface InspectionUsageViewModel
+{
+    readonly own: MonitoringUsageViewModel | null;
+    readonly combined: MonitoringUsageViewModel | null;
+    readonly turns: Readonly<Partial<Record<number, MonitoringUsageViewModel>>>;
+    readonly responses: readonly InspectionResponseUsageViewModel[];
+    readonly substeps: Readonly<Partial<Record<string, MonitoringUsageViewModel>>>;
+    readonly sharedResponses: Readonly<Partial<Record<string, number>>>;
+    readonly calculations: readonly MonitoringCalculationViewModel[];
+}
+
 export interface InspectionViewModel
 {
     readonly selectedSessionKey: string;
+    readonly usage: InspectionUsageViewModel | null;
     readonly rootSessionKey: string;
     readonly generation: number;
     readonly status: SessionDiscoveryStatus;

@@ -7,13 +7,13 @@
         label: string;
         amount: MonitoringUsageViewModel | null;
         calculations: ReadonlyMap<string, MonitoringCalculationViewModel>;
-        openExplanations: readonly string[];
-        loading: boolean;
-        transportFailed: boolean;
-        onToggle: (id: string) => void;
+        openExplanations?: readonly string[];
+        loading?: boolean;
+        transportFailed?: boolean;
+        onToggle?: (id: string) => void;
     }
 
-    let { label, amount, calculations, openExplanations, loading, transportFailed, onToggle }: Props = $props();
+    let { label, amount, calculations, openExplanations = [], loading = false, transportFailed = false, onToggle }: Props = $props();
     const labels: Record<MonitoringTokenCategory, string> = {
         [MonitoringTokenCategory.Input]: 'Input',
         [MonitoringTokenCategory.Output]: 'Output',
@@ -33,14 +33,19 @@
                 <strong>{currency ? '$' : ''}{metric.knownSubtotal}</strong>{metric.unresolvedTermCount ? ' + unknown' : ''}
             {/if}
         </span>
-        {#if metric.unresolvedTermCount || currency}
-            <button type="button" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Explain'} ${label}`} onclick={() => onToggle(metric.explanationId)}>
+        {#if onToggle && (metric.unresolvedTermCount || currency)}
+            <button type="button" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Explain'} ${label}`} onclick={() => onToggle?.(metric.explanationId)}>
                 {open ? 'Hide' : 'Explain'}
             </button>
         {/if}
-        {#if open}
+        {#if !onToggle && graph && (metric.unresolvedTermCount || currency)}
+            <details>
+                <summary>Explain {label}</summary>
+                <MonitoringExplanation {graph} {metric} />
+            </details>
+        {:else if open}
             {#if graph}
-                <MonitoringExplanation {graph} />
+                <MonitoringExplanation {graph} {metric} />
             {:else if loading}
                 <span role="status">Loading explanation…</span>
             {:else}
@@ -65,7 +70,9 @@
             {#each amount.categories as category (category.category)}
                 <div>
                     <dt>{labels[category.category]} tokens</dt>
-                    <dd>{@render value(category.tokens, `${label} ${labels[category.category].toLowerCase()} tokens`)}</dd>
+                    <dd>{@render value(category.tokens, `${label} ${labels[category.category].toLowerCase()} tokens`)}
+                        {#if !onToggle}{@render value(category.cost, `${labels[category.category].toLowerCase()} token cost`, true)}{/if}
+                    </dd>
                 </div>
             {/each}
         </dl>

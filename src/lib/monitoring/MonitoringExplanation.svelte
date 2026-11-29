@@ -1,8 +1,23 @@
 <script lang="ts">
-    import { MonitoringCalculationKind as Kind, MonitoringCalculationUnit as Unit, type MonitoringCalculationViewModel } from './MonitoringViewModel';
+    import { MonitoringCalculationKind as Kind, MonitoringCalculationUnit as Unit, type MonitoringAmountViewModel, type MonitoringCalculationViewModel } from './MonitoringViewModel';
 
-    let { graph }: { graph: MonitoringCalculationViewModel } = $props();
+    let { graph, metric }: { graph: MonitoringCalculationViewModel; metric: MonitoringAmountViewModel } = $props();
     let nodes = $derived(new Map(graph.nodes.map(node => [node.id, node])));
+    let reasons = $derived.by(() =>
+    {
+        const missing = new Set<string>();
+        const visited = new Set<string>();
+        const pending = [...graph.unresolvedTermIds];
+        for (const id of pending)
+        {
+            const node = nodes.get(id);
+            if (!node || visited.has(id)) continue;
+            visited.add(id);
+            if (node.unknown) missing.add(node.unknown.reason.replace(/^([a-z]+-)+[a-z]+$/u, reason => reason.replaceAll('-', ' ')));
+            pending.push(...node.operandIds);
+        }
+        return [...missing];
+    });
     const units: Record<Unit, string> = {
         [Unit.USD]: 'USD',
         [Unit.USDPerToken]: 'USD per token',
@@ -25,7 +40,7 @@
             {#if node.unknown.pricing?.timestamp}<span> · {node.unknown.pricing.timestamp}</span>{/if}
         {/if}
         {#if node.sharedTotalId !== null}
-            <span> · shared total {@render expression(node.sharedTotalId)}</span>
+            <span> · shared response total</span>
         {/if}
     {:else if node.kind === Kind.Reference && node.operandIds[0] !== undefined}
         {@render expression(node.operandIds[0])}
@@ -37,28 +52,42 @@
 {/snippet}
 
 <div class="explanation">
-    {#if graph.unresolvedTermIds.length > 0}
-        <strong>Unresolved terms</strong>
-        <ul>
-            {#each graph.unresolvedTermIds as id}
-                <li>{@render expression(id)}</li>
-            {/each}
-        </ul>
-    {/if}
-    {#if graph.rates.length > 0}
-        <strong>Rates used</strong>
-        <ul>
-            {#each graph.rates as rate (rate.id)}
-                <li>
-                    {rate.model} · {rate.category}{rate.detail ? ` · ${rate.detail}` : ''} · ${rate.usdAmount} USD per {rate.tokenUnit} tokens
-                    <div>Effective {rate.effectiveFrom}{rate.effectiveUntil ? ` to ${rate.effectiveUntil}` : ''}</div>
-                    {#each rate.assumptions as assumption}<div>{assumption}</div>{/each}
-                </li>
-            {/each}
-        </ul>
-    {:else if !graph.unresolvedTermIds.length}
-        {@render expression(graph.rootId)}
-    {/if}
+    <strong>Known subtotal {metric.knownSubtotal} {units[metric.unit]}</strong>
+    {#if reasons.length}<p>Missing inputs: {reasons.join(' · ')}</p>{/if}
+    <details>
+        <summary>Calculation and evidence</summary>
+        <p>{@render expression(graph.rootId)}</p>
+        {#if graph.unresolvedTermIds.length > 0}
+            <strong>Unresolved terms</strong>
+            <ul>
+                {#each graph.unresolvedTermIds as id}
+                    <li>{@render expression(id)}</li>
+                {/each}
+            </ul>
+        {/if}
+        {#if graph.rates.length > 0}
+            <strong>Rates used</strong>
+            <ul>
+                {#each graph.rates as rate (rate.id)}
+                    <li>
+                        {rate.model} · {rate.category}{rate.detail ? ` · ${rate.detail}` : ''} · ${rate.usdAmount} USD per {rate.tokenUnit} tokens
+                        <div>Effective {rate.effectiveFrom}{rate.effectiveUntil ? ` to ${rate.effectiveUntil}` : ''}</div>
+                        <div>Rate source: {rate.source}</div>
+                        {#each rate.assumptions as assumption}<div>{assumption}</div>{/each}
+                    </li>
+                {/each}
+            </ul>
+        {/if}
+        {#if graph.sources.length}
+            <strong>Source records</strong>
+            <ul>
+                {#each graph.sources as source (source.id)}
+                    <li><a href={`/inspection/${source.sessionKey}#${source.sessionKey}.${source.lineNumber}.${source.blockIndex ?? 'record'}`}
+                        target="_blank" rel="noopener">Line {source.lineNumber}{source.blockIndex === null ? '' : `, block ${source.blockIndex + 1}`}</a></li>
+                {/each}
+            </ul>
+        {/if}
+    </details>
 </div>
 
 <style>

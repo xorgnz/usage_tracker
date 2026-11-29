@@ -27,14 +27,14 @@
   - [x] 3.6 - Show a refresh path for unavailable source references
   - [x] 3.7 - Check rendered timeline and source states
 
-- [ ] 4 - Show attributed usage and share clearer cost explanations
-  - [ ] 4.1 - Project session and turn usage and estimated costs
-  - [ ] 4.2 - Project assistant response and substep usage and estimated costs
-  - [ ] 4.3 - Link unknown substep shares to shared response totals
-  - [ ] 4.4 - Summarize known cost and missing inputs in the shared explanation
-  - [ ] 4.5 - Make arithmetic, model and rate assumptions, and source references expandable
-  - [ ] 4.6 - Use the shared explanation in inspection and monitoring
-  - [ ] 4.7 - Check rendered known, partial, and shared-total examples
+- [x] 4 - Show attributed usage and share clearer cost explanations
+  - [x] 4.1 - Project session and turn usage and estimated costs
+  - [x] 4.2 - Project assistant response and substep usage and estimated costs
+  - [x] 4.3 - Link unknown substep shares to shared response totals
+  - [x] 4.4 - Summarize known cost and missing inputs in the shared explanation
+  - [x] 4.5 - Make arithmetic, model and rate assumptions, and source references expandable
+  - [x] 4.6 - Use the shared explanation in inspection and monitoring
+  - [x] 4.7 - Check rendered known, partial, and shared-total examples
 
 - [ ] 5 - Refresh the inspection tab without disrupting reading
   - [ ] 5.1 - Schedule refresh while visible and refresh immediately on return

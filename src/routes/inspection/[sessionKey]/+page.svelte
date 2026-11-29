@@ -40,7 +40,7 @@
         <p>{diagnostic.message}</p>
     {/each}
     {#key selected.sessionKey}
-        <InspectionTimeline conversation={selected} family={inspection.conversations} />
+        <InspectionTimeline conversation={selected} family={inspection.conversations} usage={inspection.usage} />
     {/key}
 {/if}
 

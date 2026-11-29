@@ -1,23 +1,46 @@
 <script lang="ts">
+    import MonitoringUsage from '../monitoring/MonitoringUsage.svelte';
     import InspectionSource from './InspectionSource.svelte';
-    import type { InspectionActivityViewModel, InspectionConversationViewModel, InspectionDiagnosticViewModel } from './InspectionViewModel';
+    import type { InspectionActivityViewModel, InspectionConversationViewModel, InspectionDiagnosticViewModel, InspectionResponseUsageViewModel, InspectionUsageViewModel } from './InspectionViewModel';
 
     interface Props
     {
         conversation: InspectionConversationViewModel;
         family: readonly InspectionConversationViewModel[];
+        usage: InspectionUsageViewModel | null;
     }
 
-    let { conversation, family }: Props = $props();
+    let { conversation, family, usage }: Props = $props();
     const labels: Record<InspectionActivityViewModel['kind'], string> = {
         text: 'Message', thinking: 'Thinking', 'tool-call': 'Tool call', 'tool-result': 'Tool result', 'system-event': 'System event', unknown: 'Unrecognized record'
     };
 
     let agents = $derived(new Map(family.map(member => [member.sessionKey, member.agentId])));
     let activities = $derived([...conversation.leadingActivities, ...conversation.turns.flatMap(turn => turn.activities)]);
-    let displayedLines = $derived(new Set(activities.map(activity => activity.source.lineNumber)));
+    let calculations = $derived(new Map(usage?.calculations.map(graph => [graph.id, graph])));
+    let firstActivity = $derived.by(() =>
+    {
+        const indexed = new Map<number, string>();
+        for (const item of activities)
+        {
+            if (!indexed.has(item.source.lineNumber)) indexed.set(item.source.lineNumber, item.id);
+        }
+        return indexed;
+    });
+    let responsePlacements = $derived.by(() =>
+    {
+        const indexed = new Map<string | undefined, InspectionResponseUsageViewModel[]>();
+        for (const response of usage?.responses ?? [])
+        {
+            const id = response.observationLines.map(line => firstActivity.get(line)).find(candidate => candidate !== undefined);
+            const entries = indexed.get(id) ?? [];
+            entries.push(response);
+            indexed.set(id, entries);
+        }
+        return indexed;
+    });
     let standaloneDiagnostics = $derived(conversation.diagnostics.filter(diagnostic =>
-        !diagnostic.locations.some(location => location.sessionKey === conversation.sessionKey && displayedLines.has(location.lineNumber))
+        !diagnostic.locations.some(location => location.sessionKey === conversation.sessionKey && firstActivity.has(location.lineNumber))
     ));
 </script>
 
@@ -33,7 +56,13 @@
 
 {#snippet activity(item: InspectionActivityViewModel)}
     {@const long = item.text.reduce((length, part) => length + part.length, 0) > 480 || item.text.some(part => part.split('\n').length > 8)}
+    {@const location = `${item.source.lineNumber}.${item.source.blockIndex ?? 'record'}`}
+    {@const substep = usage?.substeps[location]}
+    {@const sharedResponse = usage?.sharedResponses[location]}
     <li id={item.id} class="activity">
+        {#if item.source.blockIndex !== null && firstActivity.get(item.source.lineNumber) === item.id}
+            <span id={`${item.source.sessionKey}.${item.source.lineNumber}.record`}></span>
+        {/if}
         <div class="activity-heading">
             <strong>{item.role && item.kind === 'text' ? (item.role === 'user' ? 'User message' : 'Assistant message') : labels[item.kind]}</strong>
             {#if item.label}<span>{item.label}</span>{/if}
@@ -51,6 +80,20 @@
             {#each item.text as part}<p class="transcript">{part}</p>{/each}
         {/if}
         {@render diagnostics(item.diagnostics)}
+        {#each responsePlacements.get(item.id) ?? [] as response (response.line)}
+            <div id={`response-usage-${response.line}`}>
+                <MonitoringUsage label="Assistant response usage" amount={response.usage} {calculations} />
+            </div>
+        {/each}
+        {#if substep}
+            <details>
+                <summary>Substep usage</summary>
+                {#if sharedResponse !== undefined}
+                    <p>The share for this substep is unknown. <a href={`#response-usage-${sharedResponse}`}>See response total</a>.</p>
+                {/if}
+                <MonitoringUsage label="Substep totals" amount={substep} {calculations} />
+            </details>
+        {/if}
         {#if item.subagentKeys.length}
             <ul>
                 {#each item.subagentKeys as key (key)}
@@ -67,6 +110,13 @@
 <section aria-label="Conversation timeline">
     {#if conversation.deferredTrailingRecord}<p>The last record is still being written.</p>{/if}
     {@render diagnostics(standaloneDiagnostics)}
+    <MonitoringUsage label="Session usage" amount={usage?.own ?? null} {calculations} />
+    {#if usage?.combined}<MonitoringUsage label="Session and subagents" amount={usage.combined} {calculations} />{/if}
+    {#each responsePlacements.get(undefined) ?? [] as response (response.line)}
+        <div id={`response-usage-${response.line}`}>
+            <MonitoringUsage label="Assistant response usage" amount={response.usage} {calculations} />
+        </div>
+    {/each}
     {#if !conversation.leadingActivities.length && !conversation.turns.length}
         <p>No activity has been recorded.</p>
     {/if}
@@ -80,6 +130,9 @@
     {#each conversation.turns as turn, index (turn.id)}
         <section class="turn" aria-labelledby={turn.id}>
             <h2 id={turn.id}>Turn {index + 1} <span class="status">{turn.status}</span></h2>
+            {#if usage?.turns[turn.initiatingMessage.lineNumber]}
+                <MonitoringUsage label="Turn usage" amount={usage.turns[turn.initiatingMessage.lineNumber] ?? null} {calculations} />
+            {/if}
             {#if !turn.activities.some(item => item.source.lineNumber === turn.initiatingMessage.lineNumber)}
                 {#key turn.initiatingMessage.revision}
                     <InspectionSource selectedSessionKey={conversation.sessionKey} reference={turn.initiatingMessage} />

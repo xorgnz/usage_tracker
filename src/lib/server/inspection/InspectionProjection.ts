@@ -7,6 +7,7 @@ import type { ConversationSource } from '../conversations/ConversationSource';
 import { ConversationSubstepKind, type ConversationSubstep } from '../conversations/ConversationSubstep';
 import { monitoringBrowserKey } from '../monitoring/MonitoringBrowserKey';
 import { InspectionSourceResolver } from './InspectionSourceResolver';
+import { InspectionUsageProjection } from './InspectionUsageProjection';
 import { MonitoringIssueKind, type MonitoringSessionState, type MonitoringSnapshot } from '../monitoring/MonitoringSnapshot';
 
 /** Builds one family's browser view from a single published monitoring snapshot. */
@@ -74,6 +75,7 @@ export class InspectionProjection
         return {
             selectedSessionKey, rootSessionKey: monitoringBrowserKey(family.root.key), generation: snapshot.generation, status: snapshot.status,
             stale: snapshot.freshness.stale || family.freshness.stale,
+            usage: new InspectionUsageProjection().project(snapshot, selected),
             lastSuccessfulAt: family.freshness.lastSuccessfulAt?.toISOString() ?? null,
             diagnostics: [...new Set([...snapshot.freshness.issues, ...family.freshness.issues])]
                 .filter(issue => issue.sessionKey === null || memberKeys.has(issue.sessionKey))
