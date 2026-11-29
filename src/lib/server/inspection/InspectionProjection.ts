@@ -1,3 +1,4 @@
+import { inspectionActivityId } from '../../inspection/InspectionActivityId';
 import type {
     InspectionActivityViewModel, InspectionConversationViewModel, InspectionDiagnosticViewModel, InspectionSourceLocation, InspectionSourceReference, InspectionViewModel
 } from '../../inspection/InspectionViewModel';
@@ -50,7 +51,7 @@ export class InspectionProjection
             const invocation = retained.parsed.conversation.parent?.toolInvocation;
             if (invocation && member.parentKey === family.root.key)
             {
-                const activityId = this.activityId(this.source(monitoringBrowserKey(family.root.key), invocation));
+                const activityId = inspectionActivityId(this.source(monitoringBrowserKey(family.root.key), invocation));
                 const childKey = monitoringBrowserKey(member.identity.key);
                 invocations.set(childKey, activityId);
                 const keys = children.get(activityId) ?? [];
@@ -118,7 +119,7 @@ export class InspectionProjection
         {
             for (const location of diagnostic.locations)
             {
-                const id = this.activityId(location);
+                const id = inspectionActivityId(location);
                 const entries = byLocation.get(id) ?? new Set();
                 entries.add(diagnostic);
                 byLocation.set(id, entries);
@@ -128,8 +129,8 @@ export class InspectionProjection
         const activity = (step: ConversationSubstep): InspectionActivityViewModel =>
         {
             const source = { ...this.source(key, step.source), revision };
-            const id = this.activityId(source);
-            const recordId = this.activityId({ ...source, blockIndex: null });
+            const id = inspectionActivityId(source);
+            const recordId = inspectionActivityId({ ...source, blockIndex: null });
             const message = step.messageSource === null ? undefined : messages.get(step.messageSource.lineNumber);
             return this.activity(step, source, id, message, children.get(id) ?? [], [...new Set([
                 ...(byLocation.get(recordId) ?? []), ...(byLocation.get(id) ?? [])
@@ -145,7 +146,7 @@ export class InspectionProjection
             turns: conversation?.turns.map(turn =>
             {
                 const initiatingMessage = { ...this.source(key, turn.initiatingMessage), revision };
-                const id = this.activityId(initiatingMessage);
+                const id = inspectionActivityId(initiatingMessage);
                 return {
                     id: `turn.${id}`, initiatingMessage, status: turn.status,
                     activities: turn.substeps.map(activity), diagnostics: [...(byLocation.get(id) ?? [])]
@@ -197,7 +198,7 @@ export class InspectionProjection
                 break;
         }
         return {
-            id, source, messageId: message === undefined ? null : this.activityId(this.source(source.sessionKey, message.source)),
+            id, source, messageId: message === undefined ? null : inspectionActivityId(this.source(source.sessionKey, message.source)),
             role: message?.role ?? null, userOrigin: message?.userOrigin ?? null, model: message?.model ?? null,
             kind: step.kind, status: step.status, timestamp: step.timestamp, chronologyUncertain: step.chronologyUncertain,
             label, text, subagentKeys, diagnostics
@@ -207,11 +208,6 @@ export class InspectionProjection
     private source(sessionKey: string, source: ConversationSource): InspectionSourceLocation
     {
         return { sessionKey, lineNumber: source.lineNumber, blockIndex: source.blockIndex };
-    }
-
-    private activityId(source: InspectionSourceLocation): string
-    {
-        return `${source.sessionKey}.${source.lineNumber}.${source.blockIndex ?? 'record'}`;
     }
 
     private object(value: unknown): Record<string, unknown> | null

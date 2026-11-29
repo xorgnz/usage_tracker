@@ -1,4 +1,3 @@
-import { basename } from 'node:path';
 import { SessionDiscoveryStatus, type SessionFileViewModel } from '../../sessions/SessionDiscoveryViewModel';
 import type { SessionListViewModel, SessionProjectViewModel } from '../../sessions/SessionListViewModel';
 import type {
@@ -12,12 +11,12 @@ import { UsageLevel, UsageScope } from '../usage/UsageContribution';
 import type { UsageCostGroup } from '../usage/UsageEstimation';
 import { monitoringBrowserKey } from './MonitoringBrowserKey';
 import { MonitoringCalculationProjection } from './MonitoringCalculationProjection';
+import { MonitoringProjectLabels } from './MonitoringProjectLabels';
 import type { MonitoringProjection } from './MonitoringProjection';
 import {
     MonitoringIssueKind,
     type MonitoringFreshness,
     type MonitoringIssue,
-    type MonitoringSessionState,
     type MonitoringSnapshot
 } from './MonitoringSnapshot';
 
@@ -27,8 +26,7 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
     private readonly snapshot: MonitoringSnapshot;
     private readonly keys: ReadonlyMap<string, string>;
     private readonly fileKeys: ReadonlyMap<string, string>;
-    private readonly sessions: ReadonlyMap<string, MonitoringSessionState>;
-    private readonly projects = new Map<string, string>();
+    private readonly projects: MonitoringProjectLabels;
 
     constructor(snapshot: MonitoringSnapshot)
     {
@@ -36,7 +34,7 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
         const keys = new Map(snapshot.sessions.map(session => [session.identity.key, monitoringBrowserKey(session.identity.key)]));
         this.keys = keys;
         this.fileKeys = new Map(snapshot.sessions.map(session => [session.file.path, keys.get(session.identity.key)!]));
-        this.sessions = new Map(snapshot.sessions.map(session => [session.identity.key, session]));
+        this.projects = new MonitoringProjectLabels(new Map(snapshot.sessions.map(session => [session.identity.key, session])));
     }
 
     project(selection: MonitoringSelection): MonitoringResponseViewModel
@@ -82,7 +80,7 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
             const { file } = session;
             return {
                 key, sessionId: file.sessionId, agentId: file.agentId, parentKey: this.browserKey(session.parentKey),
-                orphan: session.orphan, filename: file.filename, projectPath: this.projectPath(session), sizeBytes: file.sizeBytes,
+                orphan: session.orphan, filename: file.filename, projectPath: this.projects.label(session), sizeBytes: file.sizeBytes,
                 createdAt: file.createdAt.toISOString(), modifiedAt: file.modifiedAt.toISOString(),
                 generation: usesFamilyFreshness && family ? Math.max(session.generation, family.generation) : session.generation,
                 sourceUpdatedAt: session.sourceUpdatedAt?.toISOString() ?? null, latestActivityAt: activity?.timestamp ?? null,
@@ -126,7 +124,7 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
             }
             else
             {
-                const projectPath = this.projectPath(session);
+                const projectPath = this.projects.label(session);
                 const project = projects.get(projectPath) ?? { projectPath, sessions: [] };
                 project.sessions.push(row);
                 projects.set(projectPath, project);
@@ -179,29 +177,6 @@ export class MonitoringSnapshotProjection implements MonitoringProjection
                 cost: amount(`${category.category}-cost`, category.evaluation)
             }))
         };
-    }
-
-    private projectPath(session: MonitoringSessionState): string
-    {
-        const root = (session.parentKey === null ? undefined : this.sessions.get(session.parentKey)) ?? session;
-        const retained = this.projects.get(root.identity.key);
-        if (retained !== undefined)
-        {
-            return retained;
-        }
-
-        // Project labels come from the retained read, using the existing metadata fallback.
-        let project = basename(root.file.projectDirectory);
-        for (const { value } of root.tracked?.records ?? [])
-        {
-            if (typeof value === 'object' && value !== null && 'cwd' in value && typeof value.cwd === 'string' && value.cwd.trim() !== '')
-            {
-                project = value.cwd;
-                break;
-            }
-        }
-        this.projects.set(root.identity.key, project);
-        return project;
     }
 
     private latestActivity(conversation: Conversation): MonitoringLatestActivity

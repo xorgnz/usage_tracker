@@ -1,12 +1,12 @@
 ## Tasks
 
-- [ ] 1 - Define searchable activity from the shared snapshot
-  - [ ] 1.1 - Define searchable activity and its session identity and metadata
-  - [ ] 1.2 - Map interpreted messages, thinking, tools, and system events
-  - [ ] 1.3 - Map unrecognized source JSON without duplicating interpreted matches
-  - [ ] 1.4 - Associate searchable activity with Conversation Inspection references
-  - [ ] 1.5 - Check parent and subagent coverage and unknown metadata with existing fixtures
-  - [ ] 1.6 - Run the existing type check
+- [x] 1 - Define searchable activity from the shared snapshot
+  - [x] 1.1 - Define searchable activity and its session identity and metadata
+  - [x] 1.2 - Map interpreted messages, thinking, tools, and system events
+  - [x] 1.3 - Map unrecognized source JSON without duplicating interpreted matches
+  - [x] 1.4 - Associate searchable activity with Conversation Inspection references
+  - [x] 1.5 - Check parent and subagent coverage and unknown metadata with existing fixtures
+  - [x] 1.6 - Run the existing type check
 
 - [ ] 2 - Implement search matching and grouped results
   - [ ] 2.1 - Obtain one refreshed monitoring snapshot per submitted search
