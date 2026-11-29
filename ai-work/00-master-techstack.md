@@ -11,6 +11,7 @@
   - `TC3.3` - svelte-check
 - `TC4` - npm with a committed lockfile
 - `TC5` - SQLite via `node:sqlite`
+- `TC6` - Chart.js
 
 ## Technology Choice Details
 
@@ -85,3 +86,11 @@
 - Choice: Use a local, file-backed SQLite database for durable session history.
 - Rationale: Commit related changes transactionally and query retained history using the existing Node runtime.
 - Constraints: Validate on Windows and WSL. Keep synchronous database work bounded during refresh.
+
+### TC6 - Chart.js
+
+- Status: Approved
+- Source: `09-historical-analytics`
+- Choice: Use Chart.js directly in Svelte for browser-side line and bar charts.
+- Rationale: The chart types cover usage and cost trends, ranked summaries, and per-turn views.
+- Constraints: Provide accessible text or table equivalents. Keep time bucketing, accounting, and pricing outside the chart library.

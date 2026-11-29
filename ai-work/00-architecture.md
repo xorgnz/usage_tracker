@@ -89,3 +89,11 @@
 - Decision: Retain previously observed records under their source, session, and revision identity. Verified appends extend the current revision. A detected rewrite or replacement starts a new revision and preserves the older records. Confirmed source removal makes the last retained revision historical. The unified view publishes one entry and one current revision per session.
 - Context: Source files can change or disappear. Previously collected content must remain available without charging multiple revisions of the same conversation.
 - Consequences: Normal search and usage totals use the revision published for each session. Superseded revisions remain accessible through Inspection. Source references resolve only to the revision they name.
+
+### Historical Analytics aggregation and delivery
+
+- Status: Approved
+- Source: `09-historical-analytics`
+- Decision: A server-side analytics service derives time buckets and project and model summaries on demand from one published live and historical session snapshot per request. For a selected session, it uses existing turn-level estimates in conversation order, independently of the dashboard's date range and bucket controls.
+- Context: The dashboard and per-turn chart need to agree with existing usage and cost estimates as live sessions change and historical revisions accumulate.
+- Consequences: Analytics counts one published revision per session and counts each session's own usage once, including each subagent's own usage. It preserves known subtotals and missing inputs, and reports activity with unknown timestamps outside the UTC time series. Thin SvelteKit routes deliver chart-ready data. Svelte and Chart.js handle presentation. The first release uses no persistent analytics rollups.
