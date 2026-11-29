@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import SessionSearch from '../search/SessionSearch.svelte';
     import { SessionDiscoveryStatus } from '../sessions/SessionDiscoveryViewModel';
     import type { MonitoringResponseViewModel, MonitoringSessionSummaryViewModel } from './MonitoringViewModel';
     import { MonitoringRefreshController, type MonitoringRefreshState } from './MonitoringRefreshController';
@@ -79,6 +80,8 @@
         onToggleExplanation={id => controller?.toggleExplanation(id)}
     />
 {/snippet}
+
+<SessionSearch projects={[...new Set(snapshot.sessions.map(session => session.projectPath))].sort()} />
 
 <section aria-labelledby="monitoring-sessions">
     <div class="toolbar">

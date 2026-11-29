@@ -13,6 +13,7 @@
 
     $effect(() =>
     {
+        if (data.searchTargetUnavailable) return;
         const initial = data.inspection;
         let active = true;
         const controller = new InspectionRefreshController(document, initial, async (key, signal) =>
@@ -53,7 +54,10 @@
 
 <h1>Conversation inspection</h1>
 
-{#if selected}
+{#if data.searchTargetUnavailable}
+    <p role="status">This search result is no longer available in the recorded revision.</p>
+    <a href={`/inspection/${inspection.selectedSessionKey}`}>Open the current conversation</a>
+{:else if selected}
     <p>{selected.agentId === null ? 'Session' : 'Subagent'} <code>{selected.agentId ?? selected.sessionId}</code></p>
     {#if inspection.conversations.length > 1}
         <nav aria-label="Conversation family">

@@ -16,14 +16,14 @@
   - [x] 2.5 - Build short snippets and link each hit to its matching activity
   - [x] 2.6 - Check grouped results and distinguish partial coverage from zero hits
 
-- [ ] 3 - Connect search to the monitoring page
-  - [ ] 3.1 - Validate search submissions and invoke search for the configured source
-  - [ ] 3.2 - Return serializable groups, snippets, and inspection references
-  - [ ] 3.3 - Add query submission and project, date, activity type, and model controls
-  - [ ] 3.4 - Render expandable session groups with individual hit links
-  - [ ] 3.5 - Keep submitted results independent of edits and monitoring refresh
-  - [ ] 3.6 - Prevent late responses from replacing newer results
-  - [ ] 3.7 - Check invalid submissions and rendered loading, empty, and failure states
+- [x] 3 - Connect search to the monitoring page
+  - [x] 3.1 - Validate search submissions and invoke search for the configured source
+  - [x] 3.2 - Return serializable groups, snippets, and inspection references
+  - [x] 3.3 - Add query submission and project, date, activity type, and model controls
+  - [x] 3.4 - Render expandable session groups with individual hit links
+  - [x] 3.5 - Keep submitted results independent of edits and monitoring refresh
+  - [x] 3.6 - Prevent late responses from replacing newer results
+  - [x] 3.7 - Check invalid submissions and rendered loading, empty, and failure states
 
 - [ ] 4 - Validate the search and inspection workflow
   - [ ] 4.1 - Run the existing type check and regression suite
