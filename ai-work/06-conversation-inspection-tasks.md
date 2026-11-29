@@ -54,14 +54,14 @@
   - [x] 6.6 - Verify visibility, reading position, stale recovery, and expired source handling in the WSL browser
   - [x] 6.7 - Record validation results and coverage limits
 
-- [ ] 7 - Author and run inspection regression tests
-  - [ ] 7.1 - Test projected chronology, unknown records, diagnostics, and linked families
-  - [ ] 7.2 - Test usage attribution, calculation uncertainty, and shared response totals
-  - [ ] 7.3 - Test initial and refresh handlers and response payload boundaries
-  - [ ] 7.4 - Test revision-bound source retrieval and wrong-family and expired references
-  - [ ] 7.5 - Test rendered navigation, timeline, source, and explanation states
-  - [ ] 7.6 - Test scheduling, delayed responses, stale recovery, and cleanup
-  - [ ] 7.7 - Run the new and existing suites and record browser coverage limits
+- [x] 7 - Author and run inspection regression tests
+  - [x] 7.1 - Test projected chronology, unknown records, diagnostics, and linked families
+  - [x] 7.2 - Test usage attribution, calculation uncertainty, and shared response totals
+  - [x] 7.3 - Test initial and refresh handlers and response payload boundaries
+  - [x] 7.4 - Test revision-bound source retrieval and wrong-family and expired references
+  - [x] 7.5 - Test rendered navigation, timeline, source, and explanation states
+  - [x] 7.6 - Test scheduling, delayed responses, stale recovery, and cleanup
+  - [x] 7.7 - Run the new and existing suites and record browser coverage limits
 
 ## Task Details
 
@@ -176,6 +176,11 @@
 
 - Cover wrong-family and expired references, coherent revisions, and exclusion of raw JSON from ordinary inspection and monitoring responses.
 - Run the new tests and full existing check and test commands. Record any browser-specific behavior verified through subtasks 6.4–6.6.
+
+**Validation results**
+
+- Native Windows PowerShell with Node.js 24.22.1. `npm run check` passed with zero errors and warnings. `npm test` passed all 84 tests, including four inspection tests and the updated incremental-reader assertion for exact retained source JSON.
+- Automated inspection coverage uses synthetic projections, direct route handlers with disposable JSONL files, Svelte server-rendered markup, and a controlled clock. Browser tab behavior, loaded source JSON, scroll and panel retention, and live refresh recovery were observed in the Chrome and WSL validation recorded under task 6. That browser run used a simulated visibility event and an injected HTTP 503.
 <!-- task:7:end -->
 
 ## Feature Context

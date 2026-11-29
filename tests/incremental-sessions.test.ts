@@ -35,7 +35,7 @@ test('incremental reader tracks bytes and line numbers across split UTF-8, CRLF 
     assert.equal(appended.snapshot.completeOffsetBytes, appended.snapshot.readOffsetBytes);
     assert.equal(appended.snapshot.nextLineNumber, 4);
     assert.equal(appended.snapshot.trailingBytes.length, 0);
-    assert.deepEqual(appended.snapshot.records.at(-1), { lineNumber: 3, value: { text: '😀' } });
+    assert.deepEqual(appended.snapshot.records.at(-1), { lineNumber: 3, value: { text: '😀' }, sourceJson: tail.subarray(0, -1).toString('utf8') });
 });
 
 test('invalidated revisions rebuild on same-size rewrite, contradictory growth, truncation and path replacement', async context =>
