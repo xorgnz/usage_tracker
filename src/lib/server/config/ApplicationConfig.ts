@@ -10,14 +10,16 @@ export class ApplicationConfig
     readonly claudeDirectory: string;
     readonly claudeDirectoryAvailable: boolean;
     readonly claudeDirectoryIssue: string | null;
+    readonly sessionHistoryPath: string;
 
     /** Creates a configuration snapshot from validated settings and directory availability. */
-    private constructor(port: number, claudeDirectory: string, claudeDirectoryAvailable: boolean, claudeDirectoryIssue: string | null)
+    private constructor(port: number, claudeDirectory: string, claudeDirectoryAvailable: boolean, claudeDirectoryIssue: string | null, sessionHistoryPath: string)
     {
         this.port = port;
         this.claudeDirectory = claudeDirectory;
         this.claudeDirectoryAvailable = claudeDirectoryAvailable;
         this.claudeDirectoryIssue = claudeDirectoryIssue;
+        this.sessionHistoryPath = sessionHistoryPath;
     }
 
     /** Loads a validated configuration snapshot from the project .env file and the source directory's current accessibility. */
@@ -43,6 +45,7 @@ export class ApplicationConfig
         const settings = parseEnv(content);
         const port = ApplicationConfig.resolvePort(settings.PORT);
         const claudeDirectory = ApplicationConfig.resolveClaudeDirectory(settings.CLAUDE_DIRECTORY, root);
+        const sessionHistoryPath = resolve(root, '.usage-tracker', 'session-history.sqlite');
 
         // Check the directory itself without listing or opening any session files.
         try
@@ -51,22 +54,22 @@ export class ApplicationConfig
 
             if (!directory.isDirectory())
             {
-                return new ApplicationConfig(port, claudeDirectory, false, `Claude Code path is not a directory: ${claudeDirectory}`);
+                return new ApplicationConfig(port, claudeDirectory, false, `Claude Code path is not a directory: ${claudeDirectory}`, sessionHistoryPath);
             }
 
             await access(claudeDirectory, constants.R_OK | constants.X_OK);
-            return new ApplicationConfig(port, claudeDirectory, true, null);
+            return new ApplicationConfig(port, claudeDirectory, true, null, sessionHistoryPath);
         }
         catch (error)
         {
             if (ApplicationConfig.hasErrorCode(error, 'ENOENT') || ApplicationConfig.hasErrorCode(error, 'ENOTDIR'))
             {
-                return new ApplicationConfig(port, claudeDirectory, false, `Claude Code directory does not exist: ${claudeDirectory}`);
+                return new ApplicationConfig(port, claudeDirectory, false, `Claude Code directory does not exist: ${claudeDirectory}`, sessionHistoryPath);
             }
 
             if (ApplicationConfig.hasErrorCode(error, 'EACCES') || ApplicationConfig.hasErrorCode(error, 'EPERM'))
             {
-                return new ApplicationConfig(port, claudeDirectory, false, `Claude Code directory is not accessible: ${claudeDirectory}`);
+                return new ApplicationConfig(port, claudeDirectory, false, `Claude Code directory is not accessible: ${claudeDirectory}`, sessionHistoryPath);
             }
 
             throw new Error(`Cannot inspect Claude Code directory ${claudeDirectory}. Check the path and filesystem.`, { cause: error });

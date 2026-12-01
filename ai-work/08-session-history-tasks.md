@@ -1,11 +1,11 @@
 ## Tasks
 
-- [ ] 1 - Build the durable Session History repository
-  - [ ] 1.1 - Configure and initialize the local history database
-  - [ ] 1.2 - Store source, session, revision, and relationship identity
-  - [ ] 1.3 - Store original complete JSON records, diagnostics, and ingestion progress
-  - [ ] 1.4 - Implement transactional capture and recovery reads
-  - [ ] 1.5 - Check round-trip recovery and rollback with disposable databases
+- [x] 1 - Build the durable Session History repository
+  - [x] 1.1 - Configure and initialize the local history database
+  - [x] 1.2 - Store source, session, revision, and relationship identity
+  - [x] 1.3 - Store original complete JSON records, diagnostics, and ingestion progress
+  - [x] 1.4 - Implement transactional capture and recovery reads
+  - [x] 1.5 - Check round-trip recovery and rollback with disposable databases
 
 - [ ] 2 - Capture observed sessions during shared refresh
   - [ ] 2.1 - Carry validated append and rebuild outcomes from file access into history capture
