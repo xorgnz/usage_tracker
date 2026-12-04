@@ -1,7 +1,7 @@
 import { SessionHistoryCapture, type SessionHistoryVersion } from '../history/SessionHistoryRevision';
 import type { SessionHistoryDAO } from '../history/SessionHistoryDAO';
 import { SessionFileChange, type TrackedSessionFile } from '../sessions/IncrementalSessionRead';
-import type { SessionFile } from '../sessions/SessionFile';
+import type { SessionFile, SessionFileFields } from '../sessions/SessionFile';
 import { MonitoringSessionIdentity } from './MonitoringSessionIdentity';
 import { MonitoringIssueKind, type MonitoringIssue } from './MonitoringSnapshot';
 
@@ -9,6 +9,8 @@ type HistoryRepository = Pick<SessionHistoryDAO, 'recover' | 'capture'>;
 
 interface CommittedSession extends SessionHistoryVersion
 {
+    readonly identity: MonitoringSessionIdentity;
+    readonly file: SessionFileFields;
     readonly snapshot: TrackedSessionFile;
 }
 
@@ -50,7 +52,7 @@ export class MonitoringHistoryCapture
             });
             const previous = this.committed.get(identity.key);
             const unchanged = previous?.revisionId === revision.revisionId && previous.version === revision.version;
-            committed.set(identity.key, unchanged ? previous : revision);
+            committed.set(identity.key, unchanged ? previous : { ...revision, identity });
         }
         this.committed = committed;
         this.recovered = true;
@@ -59,6 +61,11 @@ export class MonitoringHistoryCapture
     baseline(identity: MonitoringSessionIdentity): TrackedSessionFile | null
     {
         return this.committed.get(identity.key)?.snapshot ?? null;
+    }
+
+    retained(): Iterable<CommittedSession>
+    {
+        return this.committed.values();
     }
 
     issues(): MonitoringIssue[]
@@ -90,7 +97,7 @@ export class MonitoringHistoryCapture
         try
         {
             const version = await this.repository!.capture(this.sourceDirectory, file, snapshot, kind, previous ?? null);
-            this.committed.set(identity.key, { ...version, snapshot });
+            this.committed.set(identity.key, { ...version, identity, file, snapshot });
             this.failedCaptures.delete(identity.key);
         }
         catch

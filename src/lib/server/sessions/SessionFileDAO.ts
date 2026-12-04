@@ -38,7 +38,8 @@ export class SessionFileDAO
         }
 
         const status = warnings.length === 0 ? SessionDiscoveryStatus.Complete : SessionDiscoveryStatus.Partial;
-        return { status, sessions, orphanSubagents, warnings };
+        const coverageComplete = warnings.every(warning => warning.code === SessionWarningCode.MissingParent);
+        return { status, coverageComplete, sessions, orphanSubagents, warnings };
     }
 
     private async discoverProject(

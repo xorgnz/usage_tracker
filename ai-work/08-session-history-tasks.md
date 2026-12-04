@@ -14,12 +14,12 @@
   - [x] 2.4 - Expose storage failures and retry from committed progress
   - [x] 2.5 - Check repeated refresh, restart, and capture failure with disposable data
 
-- [ ] 3 - Publish one live or historical entry per session
-  - [ ] 3.1 - Reconcile live discovery and retained history within the configured source
-  - [ ] 3.2 - Distinguish confirmed removal from failed source access
-  - [ ] 3.3 - Rebuild parent and subagent views from the selected revisions
-  - [ ] 3.4 - Reuse existing parsing and estimation for retained records
-  - [ ] 3.5 - Check unified identities and accounting after append, replacement, and removal
+- [x] 3 - Publish one live or historical entry per session
+  - [x] 3.1 - Reconcile live discovery and retained history within the configured source
+  - [x] 3.2 - Distinguish confirmed removal from failed source access
+  - [x] 3.3 - Rebuild parent and subagent views from the selected revisions
+  - [x] 3.4 - Reuse existing parsing and estimation for retained records
+  - [x] 3.5 - Check unified identities and accounting after append, replacement, and removal
 
 - [ ] 4 - Show history in Monitoring and Search
   - [ ] 4.1 - Project live and historical status into Monitoring rows and search groups

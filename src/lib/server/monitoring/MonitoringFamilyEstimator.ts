@@ -3,7 +3,7 @@ import { SessionDiscoveryStatus, SessionWarningCode, type SessionWarning } from 
 import type { ConversationFileResult } from '../conversations/ConversationLoadResult';
 import { ConversationSubagentLinker } from '../conversations/ConversationSubagentLinker';
 import { UsageEstimationService } from '../usage/UsageEstimationService';
-import { MonitoringIssueKind, type MonitoringFamilyState, type MonitoringSessionState } from './MonitoringSnapshot';
+import { MonitoringIssueKind, MonitoringSessionPresence, type MonitoringFamilyState, type MonitoringSessionState } from './MonitoringSnapshot';
 
 /** Reconciles family membership and supplies canonical conversation snapshots to the usage estimator. */
 export class MonitoringFamilyEstimator
@@ -16,7 +16,8 @@ export class MonitoringFamilyEstimator
         previous: readonly MonitoringFamilyState[],
         discoveryWarnings: readonly SessionWarning[],
         generation: number,
-        lastAttemptedAt: Date
+        lastAttemptedAt: Date,
+        failedDiscovery: boolean
     ): MonitoringFamilyState[]
     {
         const groups = new Map<string, MonitoringSessionState[]>();
@@ -29,7 +30,9 @@ export class MonitoringFamilyEstimator
             members.push(session);
             groups.set(key, members);
         }
-        return [...groups].map(([key, members]) => this.estimate(byKey.get(key)!, members, prior.get(key), discoveryWarnings, generation, lastAttemptedAt));
+        return [...groups].map(([key, members]) =>
+            this.estimate(byKey.get(key)!, members, prior.get(key), discoveryWarnings, generation, lastAttemptedAt, failedDiscovery)
+        );
     }
 
     private estimate(
@@ -38,20 +41,23 @@ export class MonitoringFamilyEstimator
         previous: MonitoringFamilyState | undefined,
         discoveryWarnings: readonly SessionWarning[],
         generation: number,
-        lastAttemptedAt: Date
+        lastAttemptedAt: Date,
+        failedDiscovery: boolean
     ): MonitoringFamilyState
     {
         const memberKeys = members.map(member => member.identity.key).sort();
         const sameMembers = previous !== undefined && JSON.stringify(memberKeys) === JSON.stringify(previous.memberKeys);
-        const localWarnings = discoveryWarnings.filter(warning => this.affectsFamily(warning, root, members));
+        const liveMembers = members.filter(member => member.presence === MonitoringSessionPresence.Live);
+        const localWarnings = liveMembers.length === 0 ? [] : discoveryWarnings.filter(warning => this.affectsFamily(warning, root, liveMembers));
         const issues = members.flatMap(member => member.freshness.issues);
         issues.push(...localWarnings.map(warning => ({ kind: MonitoringIssueKind.Discovery, sessionKey: root.identity.key, message: warning.message })));
         const stale = issues.length > 0;
         const warnings = [...localWarnings, ...members.flatMap(member => member.conversation?.warnings ?? [])];
         const previousEstimate = sameMembers ? previous.estimation : null;
+        // A source-wide outage adds freshness issues without changing an already published estimate.
         const mayReuse = previousEstimate !== null && members.every(member => member.generation <= previous!.generation)
             && !previous!.freshness.issues.some(issue => issue.kind === MonitoringIssueKind.Estimation)
-            && stale === previous!.freshness.stale && JSON.stringify(warnings) === JSON.stringify(previousEstimate.source.warnings);
+            && (failedDiscovery || (stale === previous!.freshness.stale && JSON.stringify(warnings) === JSON.stringify(previousEstimate.source.warnings)));
         const lastSuccessfulAt = sameMembers ? previous.freshness.lastSuccessfulAt : null;
 
         try

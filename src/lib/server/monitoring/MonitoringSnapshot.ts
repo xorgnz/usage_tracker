@@ -31,9 +31,16 @@ export interface MonitoringFreshness
     readonly issues: readonly MonitoringIssue[];
 }
 
+export enum MonitoringSessionPresence
+{
+    Live = 'live',
+    Historical = 'historical'
+}
+
 /** Published session data; retained read/parse values can survive a failed newer attempt. */
 export interface MonitoringSessionState
 {
+    readonly presence: MonitoringSessionPresence;
     readonly identity: MonitoringSessionIdentity;
     readonly file: SessionFile;
     readonly parentKey: string | null;

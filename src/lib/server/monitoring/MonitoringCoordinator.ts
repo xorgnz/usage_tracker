@@ -5,14 +5,16 @@ import { ConversationRecord } from '../conversations/ConversationRecord';
 import { ConversationSource } from '../conversations/ConversationSource';
 import { SessionHistoryDAO } from '../history/SessionHistoryDAO';
 import { IncrementalSessionJsonlReader } from '../sessions/IncrementalSessionJsonlReader';
-import { SessionFileChange, type IncrementalSessionReader } from '../sessions/IncrementalSessionRead';
+import { SessionFileChange, type IncrementalSessionReader, type TrackedSessionFile } from '../sessions/IncrementalSessionRead';
 import { SessionFileDAO } from '../sessions/SessionFileDAO';
 import type { SessionDiscoveryResult } from '../sessions/SessionDiscoveryResult';
-import type { SessionFile } from '../sessions/SessionFile';
+import { SessionFile } from '../sessions/SessionFile';
 import { MonitoringFamilyEstimator } from './MonitoringFamilyEstimator';
 import { MonitoringHistoryCapture } from './MonitoringHistoryCapture';
 import { MonitoringSessionIdentity } from './MonitoringSessionIdentity';
-import { MonitoringIssueKind, type MonitoringIssue, type MonitoringSessionState, type MonitoringSnapshot, type MonitoringUpdater } from './MonitoringSnapshot';
+import {
+    MonitoringIssueKind, MonitoringSessionPresence, type MonitoringIssue, type MonitoringSessionState, type MonitoringSnapshot, type MonitoringUpdater
+} from './MonitoringSnapshot';
 
 /** Publishes one request-driven monitoring snapshot per refresh of a configured source. */
 export class MonitoringCoordinator implements MonitoringUpdater
@@ -28,10 +30,10 @@ export class MonitoringCoordinator implements MonitoringUpdater
     private published: MonitoringSnapshot | null = null;
     private pending: Promise<MonitoringSnapshot> | null = null;
 
-    static forSource(sourceDirectory: string, historyPath: string): MonitoringCoordinator
+    static forSource(sourceDirectory: string, historyPath?: string): MonitoringCoordinator
     {
         const source = resolve(sourceDirectory);
-        const database = resolve(historyPath);
+        const database = historyPath === undefined ? null : resolve(historyPath);
         const key = JSON.stringify([source, database]);
         const existing = this.sources.get(key);
         if (existing !== undefined)
@@ -39,7 +41,7 @@ export class MonitoringCoordinator implements MonitoringUpdater
             return existing;
         }
 
-        const history = new MonitoringHistoryCapture(source, () => SessionHistoryDAO.open(database));
+        const history = database === null ? undefined : new MonitoringHistoryCapture(source, () => SessionHistoryDAO.open(database));
         const coordinator = new MonitoringCoordinator(source, undefined, undefined, history);
         this.sources.set(key, coordinator);
         return coordinator;
@@ -88,30 +90,11 @@ export class MonitoringCoordinator implements MonitoringUpdater
         }
 
         const discovery = await this.discover();
-        if (discovery.status === SessionDiscoveryStatus.Failed)
-        {
-            const issues = this.discoveryIssues(discovery.warnings);
-            const freshness = {
-                lastAttemptedAt, lastSuccessfulAt: prior?.freshness.lastSuccessfulAt ?? null, stale: true,
-                issues: [...issues, ...historyIssues, ...(this.history?.issues() ?? [])]
-            };
-            return {
-                sourceDirectory: this.sourceDirectory, generation, status: discovery.status, freshness, warnings: discovery.warnings,
-                sessions: (prior?.sessions ?? []).map(session => ({
-                    ...session, freshness: { ...session.freshness, lastAttemptedAt, stale: true,
-                        issues: [...session.freshness.issues.filter(issue => issue.sessionKey !== null), ...issues] }
-                })),
-                families: (prior?.families ?? []).map(family => ({
-                    ...family, freshness: { ...family.freshness, lastAttemptedAt, stale: true,
-                        issues: [...family.freshness.issues.filter(issue => issue.sessionKey !== null), ...issues] }
-                }))
-            };
-        }
-
         const previous = new Map(prior?.sessions.map(session => [session.identity.key, session]));
         const sessions = new Map<string, MonitoringSessionState>();
         const discoveryWarnings = [...discovery.warnings];
-        const files = [...discovery.sessions.flatMap(file => [file, ...file.subagents]), ...discovery.orphanSubagents];
+        const failedDiscovery = discovery.status === SessionDiscoveryStatus.Failed;
+        const files = failedDiscovery ? [] : [...discovery.sessions.flatMap(file => [file, ...file.subagents]), ...discovery.orphanSubagents];
         for (const file of files)
         {
             let identity: MonitoringSessionIdentity;
@@ -130,26 +113,45 @@ export class MonitoringCoordinator implements MonitoringUpdater
             }
         }
 
-        // An inaccessible subtree may hide old files. Confirmed removals are dropped.
+        // Keep the last observed status where discovery could not confirm absence.
         for (const [key, session] of previous)
         {
-            const warnings = discoveryWarnings.filter(warning => this.blocksDiscovery(warning, session.file.path));
-            if (!sessions.has(key) && warnings.length > 0)
+            if (sessions.has(key) || session.presence === MonitoringSessionPresence.Historical)
             {
-                const issues = this.discoveryIssues(warnings, key);
+                continue;
+            }
+            const issues = this.absenceIssues(discovery, discoveryWarnings, session.file.path, key);
+            if (issues.length > 0)
+            {
+                const priorIssues = session.freshness.issues.filter(issue => issue.kind !== MonitoringIssueKind.Discovery);
                 sessions.set(key, {
-                    ...session, generation, freshness: { lastAttemptedAt, lastSuccessfulAt: session.freshness.lastSuccessfulAt, stale: true, issues }
+                    ...session, freshness: { ...session.freshness, lastAttemptedAt, stale: true, issues: [...priorIssues, ...issues] }
                 });
             }
         }
 
+        // Select the current committed revision only when live discovery did not supply the identity.
+        for (const { identity, file, snapshot } of this.history?.retained() ?? [])
+        {
+            if (sessions.has(identity.key))
+            {
+                continue;
+            }
+            const priorSession = previous.get(identity.key);
+            const issues = priorSession?.presence === MonitoringSessionPresence.Historical ? []
+                : this.absenceIssues(discovery, discoveryWarnings, file.path, identity.key);
+            const presence = issues.length === 0 ? MonitoringSessionPresence.Historical : MonitoringSessionPresence.Live;
+            const retainedFile = priorSession?.tracked === snapshot ? priorSession.file : new SessionFile(file);
+            sessions.set(identity.key, this.sessionState(retainedFile, identity, priorSession, snapshot, presence, [], issues, generation, lastAttemptedAt));
+        }
+
         const related = this.associate(sessions, generation);
-        const families = this.estimator.build(related, prior?.families ?? [], discoveryWarnings, generation, lastAttemptedAt);
+        const families = this.estimator.build(related, prior?.families ?? [], discoveryWarnings, generation, lastAttemptedAt, failedDiscovery);
         const warnings = [...discoveryWarnings, ...related.flatMap(session => session.conversation?.warnings ?? [])];
         historyIssues.push(...(this.history?.issues() ?? []));
         const issues = [...this.discoveryIssues(discoveryWarnings), ...families.flatMap(family => family.freshness.issues), ...historyIssues];
-        const stale = issues.length > 0;
-        const status = stale || warnings.length > 0 ? SessionDiscoveryStatus.Partial : discovery.status;
+        const stale = failedDiscovery || issues.length > 0;
+        const status = !failedDiscovery && (stale || warnings.length > 0) ? SessionDiscoveryStatus.Partial : discovery.status;
         return {
             sourceDirectory: this.sourceDirectory, generation, status, sessions: related, families, warnings,
             freshness: { lastAttemptedAt, lastSuccessfulAt: stale ? prior?.freshness.lastSuccessfulAt ?? null : new Date(), stale, issues }
@@ -184,7 +186,7 @@ export class MonitoringCoordinator implements MonitoringUpdater
             snapshot: previous?.tracked ?? null, change: SessionFileChange.Failed, attemptedAt: lastAttemptedAt,
             warnings: [{ code: SessionWarningCode.FileAccess, path: file.path, message: 'Cannot read the session file.' }]
         }));
-        let tracked = read.change === SessionFileChange.Failed ? priorTracked : read.snapshot;
+        let tracked = read.change === SessionFileChange.Failed ? priorTracked ?? baseline : read.snapshot;
         if (baseline !== priorTracked && tracked !== null && priorTracked !== null && tracked !== priorTracked && tracked.generation <= priorTracked.generation)
         {
             // A retry can start from older committed progress while live monitoring is already ahead.
@@ -195,14 +197,30 @@ export class MonitoringCoordinator implements MonitoringUpdater
         {
             await history.capture(identity, file, tracked, read.change);
         }
-        let parsed = previous?.conversation?.parsed ?? null;
-        let parsedFileGeneration = previous?.parsedFileGeneration ?? null;
         const issues: MonitoringIssue[] = [];
         if (read.change === SessionFileChange.Failed)
         {
             issues.push({ kind: MonitoringIssueKind.Read, sessionKey: identity.key, message: read.warnings[0]?.message ?? 'Cannot read the session file.' });
         }
-        else if (tracked !== null && (parsed === null || tracked.generation !== parsedFileGeneration))
+        return this.sessionState(file, identity, previous, tracked, MonitoringSessionPresence.Live, read.warnings, issues, generation, lastAttemptedAt);
+    }
+
+    private sessionState(
+        file: SessionFile,
+        identity: MonitoringSessionIdentity,
+        previous: MonitoringSessionState | undefined,
+        tracked: TrackedSessionFile | null,
+        presence: MonitoringSessionPresence,
+        readWarnings: readonly SessionWarning[],
+        issues: MonitoringIssue[],
+        generation: number,
+        lastAttemptedAt: Date
+    ): MonitoringSessionState
+    {
+        const sameRead = tracked === previous?.tracked;
+        let parsed = sameRead ? previous?.conversation?.parsed ?? null : null;
+        let parsedFileGeneration = sameRead ? previous?.parsedFileGeneration ?? null : null;
+        if (tracked !== null && (parsed === null || tracked.generation !== parsedFileGeneration))
         {
             try
             {
@@ -220,16 +238,18 @@ export class MonitoringCoordinator implements MonitoringUpdater
         }
 
         const stale = issues.length > 0;
-        const warnings = [...(tracked?.warnings ?? []), ...read.warnings];
+        const warnings = [...(tracked?.warnings ?? []), ...readWarnings];
         const parentKey = previous?.parentKey ?? null;
         const orphan = previous?.orphan ?? false;
-        const changed = previous === undefined || tracked !== previous.tracked || parsed !== previous.conversation?.parsed
+        const changed = previous === undefined || !sameRead || presence !== previous.presence || parsed !== previous.conversation?.parsed
             || stale !== previous.conversation?.readFailed || JSON.stringify(warnings) !== JSON.stringify(previous.conversation?.warnings);
         return {
-            file, identity, tracked, parsedFileGeneration, parentKey, orphan, generation: changed ? generation : previous.generation,
-            conversation: { file, parsed, readFailed: stale, deferredTrailingRecord: (tracked?.trailingBytes.length ?? 0) > 0, warnings, orphan },
+            file, identity, tracked, parsedFileGeneration, parentKey, orphan, presence, generation: changed ? generation : previous.generation,
+            conversation: { file, parsed, readFailed: stale, deferredTrailingRecord: presence === MonitoringSessionPresence.Live
+                && (tracked?.trailingBytes.length ?? 0) > 0, warnings, orphan },
             sourceUpdatedAt: tracked?.revision.modifiedAt ?? previous?.sourceUpdatedAt ?? file.modifiedAt,
-            freshness: { lastAttemptedAt, lastSuccessfulAt: stale ? previous?.freshness.lastSuccessfulAt ?? null : new Date(), stale, issues }
+            freshness: { lastAttemptedAt, lastSuccessfulAt: stale ? previous?.freshness.lastSuccessfulAt ?? tracked?.lastSuccessfulReadAt ?? null
+                : presence === MonitoringSessionPresence.Historical ? tracked?.lastSuccessfulReadAt ?? null : new Date(), stale, issues }
         };
     }
 
@@ -266,6 +286,18 @@ export class MonitoringCoordinator implements MonitoringUpdater
 
         const descendant = relative(warning.path, path);
         return warning.code === SessionWarningCode.DirectoryAccess && !isAbsolute(descendant) && descendant !== '..' && !descendant.startsWith('..' + sep);
+    }
+
+    private absenceIssues(discovery: SessionDiscoveryResult, warnings: readonly SessionWarning[], path: string, key: string): MonitoringIssue[]
+    {
+        const failed = discovery.status === SessionDiscoveryStatus.Failed;
+        const issues = this.discoveryIssues(failed ? warnings : warnings.filter(warning => this.blocksDiscovery(warning, path)), key);
+        const coverageComplete = !failed && (discovery.coverageComplete ?? discovery.status === SessionDiscoveryStatus.Complete);
+        if (issues.length === 0 && !coverageComplete)
+        {
+            issues.push({ kind: MonitoringIssueKind.Discovery, sessionKey: key, message: 'Cannot confirm whether the session file is still present.' });
+        }
+        return issues;
     }
 
     private discoveryIssues(warnings: readonly SessionWarning[], sessionKey: string | null = null): MonitoringIssue[]
