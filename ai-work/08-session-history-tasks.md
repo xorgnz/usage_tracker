@@ -7,12 +7,12 @@
   - [x] 1.4 - Implement transactional capture and recovery reads
   - [x] 1.5 - Check round-trip recovery and rollback with disposable databases
 
-- [ ] 2 - Capture observed sessions during shared refresh
-  - [ ] 2.1 - Carry validated append and rebuild outcomes from file access into history capture
-  - [ ] 2.2 - Load retained history on the first refresh after startup
-  - [ ] 2.3 - Persist initial reads, verified appends, and replacement revisions
-  - [ ] 2.4 - Expose storage failures and retry from committed progress
-  - [ ] 2.5 - Check repeated refresh, restart, and capture failure with disposable data
+- [x] 2 - Capture observed sessions during shared refresh
+  - [x] 2.1 - Carry validated append and rebuild outcomes from file access into history capture
+  - [x] 2.2 - Load retained history on the first refresh after startup
+  - [x] 2.3 - Persist initial reads, verified appends, and replacement revisions
+  - [x] 2.4 - Expose storage failures and retry from committed progress
+  - [x] 2.5 - Check repeated refresh, restart, and capture failure with disposable data
 
 - [ ] 3 - Publish one live or historical entry per session
   - [ ] 3.1 - Reconcile live discovery and retained history within the configured source

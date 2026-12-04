@@ -9,6 +9,7 @@ export enum MonitoringIssueKind
 {
     Discovery = 'discovery',
     Read = 'read',
+    History = 'history',
     Interpretation = 'interpretation',
     Estimation = 'estimation'
 }

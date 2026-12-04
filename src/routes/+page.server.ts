@@ -7,7 +7,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async () =>
 {
     const configuration = await ApplicationConfig.load(process.cwd());
-    const snapshot = await MonitoringCoordinator.forSource(configuration.claudeDirectory).refresh();
+    const snapshot = await MonitoringCoordinator.forSource(configuration.claudeDirectory, configuration.sessionHistoryPath).refresh();
     const projection = new MonitoringSnapshotProjection(snapshot);
 
     return {

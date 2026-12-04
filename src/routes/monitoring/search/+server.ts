@@ -49,6 +49,7 @@ export const POST: RequestHandler = async ({ request }) =>
 {
     const criteria = await readCriteria(request);
     const configuration = await ApplicationConfig.load(process.cwd());
-    const search = new SessionSearchService(MonitoringCoordinator.forSource(configuration.claudeDirectory));
+    const coordinator = MonitoringCoordinator.forSource(configuration.claudeDirectory, configuration.sessionHistoryPath);
+    const search = new SessionSearchService(coordinator);
     return json(await search.search(criteria), { headers: { 'cache-control': 'no-store' } });
 };

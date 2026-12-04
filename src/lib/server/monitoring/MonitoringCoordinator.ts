@@ -3,12 +3,14 @@ import { SessionDiscoveryStatus, SessionWarningCode, type SessionWarning } from 
 import { ConversationParser } from '../conversations/ConversationParser';
 import { ConversationRecord } from '../conversations/ConversationRecord';
 import { ConversationSource } from '../conversations/ConversationSource';
+import { SessionHistoryDAO } from '../history/SessionHistoryDAO';
 import { IncrementalSessionJsonlReader } from '../sessions/IncrementalSessionJsonlReader';
 import { SessionFileChange, type IncrementalSessionReader } from '../sessions/IncrementalSessionRead';
 import { SessionFileDAO } from '../sessions/SessionFileDAO';
 import type { SessionDiscoveryResult } from '../sessions/SessionDiscoveryResult';
 import type { SessionFile } from '../sessions/SessionFile';
 import { MonitoringFamilyEstimator } from './MonitoringFamilyEstimator';
+import { MonitoringHistoryCapture } from './MonitoringHistoryCapture';
 import { MonitoringSessionIdentity } from './MonitoringSessionIdentity';
 import { MonitoringIssueKind, type MonitoringIssue, type MonitoringSessionState, type MonitoringSnapshot, type MonitoringUpdater } from './MonitoringSnapshot';
 
@@ -20,30 +22,40 @@ export class MonitoringCoordinator implements MonitoringUpdater
     readonly sourceDirectory: string;
     private readonly files: Pick<SessionFileDAO, 'discover'>;
     private readonly reader: IncrementalSessionReader;
+    private readonly history: MonitoringHistoryCapture | undefined;
     private readonly parser = new ConversationParser();
     private readonly estimator = new MonitoringFamilyEstimator();
     private published: MonitoringSnapshot | null = null;
     private pending: Promise<MonitoringSnapshot> | null = null;
 
-    static forSource(sourceDirectory: string): MonitoringCoordinator
+    static forSource(sourceDirectory: string, historyPath: string): MonitoringCoordinator
     {
-        const key = resolve(sourceDirectory);
+        const source = resolve(sourceDirectory);
+        const database = resolve(historyPath);
+        const key = JSON.stringify([source, database]);
         const existing = this.sources.get(key);
         if (existing !== undefined)
         {
             return existing;
         }
 
-        const coordinator = new MonitoringCoordinator(key);
+        const history = new MonitoringHistoryCapture(source, () => SessionHistoryDAO.open(database));
+        const coordinator = new MonitoringCoordinator(source, undefined, undefined, history);
         this.sources.set(key, coordinator);
         return coordinator;
     }
 
-    constructor(sourceDirectory: string, files?: Pick<SessionFileDAO, 'discover'>, reader: IncrementalSessionReader = new IncrementalSessionJsonlReader())
+    constructor(
+        sourceDirectory: string,
+        files?: Pick<SessionFileDAO, 'discover'>,
+        reader: IncrementalSessionReader = new IncrementalSessionJsonlReader(),
+        history?: MonitoringHistoryCapture
+    )
     {
         this.sourceDirectory = resolve(sourceDirectory);
         this.files = files ?? new SessionFileDAO(this.sourceDirectory);
         this.reader = reader;
+        this.history = history;
     }
 
     refresh(): Promise<MonitoringSnapshot>
@@ -63,11 +75,26 @@ export class MonitoringCoordinator implements MonitoringUpdater
         const lastAttemptedAt = new Date();
         const prior = this.published;
         const generation = (prior?.generation ?? 0) + 1;
+        const historyIssues: MonitoringIssue[] = [];
+        let history = this.history;
+        try
+        {
+            await history?.recover();
+        }
+        catch
+        {
+            history = undefined;
+            historyIssues.push({ kind: MonitoringIssueKind.History, sessionKey: null, message: 'Cannot recover Session History. Capture will retry.' });
+        }
+
         const discovery = await this.discover();
         if (discovery.status === SessionDiscoveryStatus.Failed)
         {
             const issues = this.discoveryIssues(discovery.warnings);
-            const freshness = { lastAttemptedAt, lastSuccessfulAt: prior?.freshness.lastSuccessfulAt ?? null, stale: true, issues };
+            const freshness = {
+                lastAttemptedAt, lastSuccessfulAt: prior?.freshness.lastSuccessfulAt ?? null, stale: true,
+                issues: [...issues, ...historyIssues, ...(this.history?.issues() ?? [])]
+            };
             return {
                 sourceDirectory: this.sourceDirectory, generation, status: discovery.status, freshness, warnings: discovery.warnings,
                 sessions: (prior?.sessions ?? []).map(session => ({
@@ -99,7 +126,7 @@ export class MonitoringCoordinator implements MonitoringUpdater
             }
             if (!sessions.has(identity.key))
             {
-                sessions.set(identity.key, await this.advance(file, identity, previous.get(identity.key), generation, lastAttemptedAt));
+                sessions.set(identity.key, await this.advance(file, identity, previous.get(identity.key), generation, lastAttemptedAt, history));
             }
         }
 
@@ -119,7 +146,8 @@ export class MonitoringCoordinator implements MonitoringUpdater
         const related = this.associate(sessions, generation);
         const families = this.estimator.build(related, prior?.families ?? [], discoveryWarnings, generation, lastAttemptedAt);
         const warnings = [...discoveryWarnings, ...related.flatMap(session => session.conversation?.warnings ?? [])];
-        const issues = [...this.discoveryIssues(discoveryWarnings), ...families.flatMap(family => family.freshness.issues)];
+        historyIssues.push(...(this.history?.issues() ?? []));
+        const issues = [...this.discoveryIssues(discoveryWarnings), ...families.flatMap(family => family.freshness.issues), ...historyIssues];
         const stale = issues.length > 0;
         const status = stale || warnings.length > 0 ? SessionDiscoveryStatus.Partial : discovery.status;
         return {
@@ -146,14 +174,27 @@ export class MonitoringCoordinator implements MonitoringUpdater
         identity: MonitoringSessionIdentity,
         previous: MonitoringSessionState | undefined,
         generation: number,
-        lastAttemptedAt: Date
+        lastAttemptedAt: Date,
+        history: MonitoringHistoryCapture | undefined
     ): Promise<MonitoringSessionState>
     {
-        const read = await this.reader.advance(file, previous?.tracked ?? null).catch(() => ({
+        const priorTracked = previous?.tracked ?? null;
+        const baseline = history ? history.baseline(identity) : priorTracked;
+        const read = await this.reader.advance(file, baseline).catch(() => ({
             snapshot: previous?.tracked ?? null, change: SessionFileChange.Failed, attemptedAt: lastAttemptedAt,
             warnings: [{ code: SessionWarningCode.FileAccess, path: file.path, message: 'Cannot read the session file.' }]
         }));
-        const tracked = read.snapshot;
+        let tracked = read.change === SessionFileChange.Failed ? priorTracked : read.snapshot;
+        if (baseline !== priorTracked && tracked !== null && priorTracked !== null && tracked !== priorTracked && tracked.generation <= priorTracked.generation)
+        {
+            // A retry can start from older committed progress while live monitoring is already ahead.
+            tracked = { ...tracked, generation: priorTracked.generation + 1 };
+        }
+
+        if (history && tracked !== null && read.change !== SessionFileChange.Failed)
+        {
+            await history.capture(identity, file, tracked, read.change);
+        }
         let parsed = previous?.conversation?.parsed ?? null;
         let parsedFileGeneration = previous?.parsedFileGeneration ?? null;
         const issues: MonitoringIssue[] = [];

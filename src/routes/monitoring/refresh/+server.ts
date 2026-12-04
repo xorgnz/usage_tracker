@@ -32,7 +32,7 @@ export const POST: RequestHandler = async ({ request }) =>
 {
     const selection = await readSelection(request);
     const configuration = await ApplicationConfig.load(process.cwd());
-    const snapshot = await MonitoringCoordinator.forSource(configuration.claudeDirectory).refresh();
+    const snapshot = await MonitoringCoordinator.forSource(configuration.claudeDirectory, configuration.sessionHistoryPath).refresh();
     const monitoring = new MonitoringSnapshotProjection(snapshot).project(selection);
     return json(monitoring, { headers: { 'cache-control': 'no-store' } });
 };

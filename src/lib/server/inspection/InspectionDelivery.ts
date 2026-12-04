@@ -49,7 +49,7 @@ export class InspectionDelivery
             error(400, 'Invalid inspection session key.');
         }
         const configuration = await ApplicationConfig.load(process.cwd());
-        return MonitoringCoordinator.forSource(configuration.claudeDirectory).refresh();
+        return MonitoringCoordinator.forSource(configuration.claudeDirectory, configuration.sessionHistoryPath).refresh();
     }
 
     private static selected(snapshot: MonitoringSnapshot, sessionKey: string)
